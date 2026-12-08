@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" preserveAspectRatio="none" role="img" aria-label="Peta blok komunitas">
+  <g fill="none" stroke="#0E6B4F" stroke-opacity="0.13" stroke-width="1.2">
+    <path d="M0 120h1440M0 300h1440M240 0v420M620 0v420M980 0v420M1280 0v420"/>
+  </g>
+  <g fill="#0E6B4F" fill-opacity="0.05">
+    <rect x="268" y="148" width="112" height="58" rx="8"/>
+    <rect x="404" y="226" width="86" height="52" rx="8"/>
+    <rect x="648" y="142" width="96" height="62" rx="8"/>
+    <rect x="776" y="232" width="70" height="48" rx="8"/>
+    <rect x="1008" y="146" width="80" height="52" rx="8"/>
+    <rect x="1112" y="236" width="92" height="44" rx="8"/>
+  </g>
+  <g fill="none" stroke="#0E6B4F" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="7 9">
+    <path d="M380 177h268M744 173h264M1048 172h64"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Foto barang belum tersedia">
+  <rect width="400" height="300" fill="#EEF3E9"/>
+  <g fill="none" stroke="#C6D5C0" stroke-width="1.4">
+    <path d="M0 70h400M0 210h400M80 0v300M320 0v300"/>
+  </g>
+  <rect x="140" y="112" width="120" height="86" rx="10" fill="#F7FAF4" stroke="#9CD3B9" stroke-width="2.4"/>
+  <path d="M140 138h120" stroke="#9CD3B9" stroke-width="2.4"/>
+  <path d="M200 112v26" stroke="#9CD3B9" stroke-width="2.4"/>
+  <circle cx="200" cy="99" r="13" fill="#DCE7DB" stroke="#9CD3B9" stroke-width="2.2"/>
+  <path d="M195 99h10M200 94v10" stroke="#0E6B4F" stroke-width="2" stroke-linecap="round"/>
+  <text x="200" y="238" text-anchor="middle" font-family="Manrope, system-ui, sans-serif" font-size="12" font-weight="700" fill="#8A978F">Foto barang belum tersedia</text>
+</svg>

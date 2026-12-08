@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>PinjamPakai · Perpustakaan Barang Warga</title>
+    <meta
+      name="description"
+      content="PinjamPakai adalah perpustakaan barang warga: pinjam bor, tenda, projector, dan peralatan lain dari tetangga di RT/RW-mu. Mengurangi belanja barang yang jarang dipakai."
+    />
+    <meta name="theme-color" content="#f2eee8" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/pages.css" />
+    <link rel="stylesheet" href="/css/marketplace-redesign.css" />
+    <script src="/js/theme-init.js"></script>
+  </head>
+  <body>
+    <a class="pp-skip-link" href="#app-main">Lewati ke konten utama</a>
+
+    <div id="app-chrome"></div>
+    <main id="app-main" class="pp-main" tabindex="-1">
+      <div class="container page">
+        <div class="pp-empty">
+          <div class="pp-skel pp-skel--avatar" style="width: 42px; height: 42px"></div>
+          <p class="pp-small pp-muted">Menyiapkan PinjamPakai…</p>
+        </div>
+      </div>
+    </main>
+    <div id="app-footer"></div>
+
+    <div id="pp-modal-root"></div>
+    <div id="pp-toast-root" class="pp-toast-stack" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <div class="container page">
+        <div class="pp-alert pp-alert--warn">
+          <strong>JavaScript diperlukan.</strong>
+          <span>Aktifkan JavaScript untuk memakai PinjamPakai.</span>
+        </div>
+      </div>
+    </noscript>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

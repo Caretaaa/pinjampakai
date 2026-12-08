@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" role="img" aria-label="Belum ada barang">
+  <ellipse cx="80" cy="122" rx="46" ry="8" fill="#EEF3E9"/>
+  <path d="M50 58h60l8 52H42z" fill="#F7FAF4" stroke="#C6D5C0" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M50 58 38 40h84l-12 18" fill="#EEF3E9" stroke="#C6D5C0" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M62 58c0 18 36 18 36 0" fill="none" stroke="#9CD3B9" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="128" cy="34" r="10" fill="#E8F3EC" stroke="#9CD3B9" stroke-width="2"/>
+  <path d="M124 34h8M128 30v8" stroke="#0E6B4F" stroke-width="2" stroke-linecap="round"/>
+</svg>

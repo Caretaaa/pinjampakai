@@ -1,0 +1,265 @@
+/* ==========================================================================
+   PinjamPakai — Theme tokens
+   Two complete palettes. Every legacy --pp-* name is redefined per theme so
+   all existing components follow the active theme without code changes.
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* ---------- Softer light palette --------------------------------------- */
+  --pp-bg: #f2eee8;
+  --pp-sidebar-bg: #e7e0d7;
+  --pp-sidebar-fg: #354149;
+  --pp-sidebar-muted: #727b7f;
+  --pp-accent: #bd5d44;
+  --pp-accent-hover: #a94d38;
+  --pp-accent-soft: #f1e4dd;
+  --pp-on-accent: #ffffff;
+
+  --pp-ok-bg: #e7eee9;
+  --pp-ok-fg: #4d6c59;
+  --pp-warn-bg: #f2ebdc;
+  --pp-warn-fg: #806a3e;
+  --pp-danger-bg: #f3e6e2;
+  --pp-danger-fg: #8e5144;
+  --pp-info-bg: #e7ecee;
+  --pp-info-fg: #526b75;
+
+  /* ---------- Legacy brand scale → accent -------------------------------- */
+  --pp-emerald-950: #3d2b27;
+  --pp-emerald-900: #834a38;
+  --pp-emerald-800: #a34f39;
+  --pp-emerald-700: #bd5d44;
+  --pp-emerald-600: #bd5d44;
+  --pp-emerald-500: #cc765b;
+  --pp-emerald-400: #d9947b;
+  --pp-emerald-300: #e4b7a5;
+  --pp-emerald-200: #efd2c5;
+  --pp-emerald-100: #f5e5dd;
+  --pp-emerald-50: #fbf3ef;
+
+  /* ---------- Secondary surfaces ----------------------------------------- */
+  --pp-sage-50: #f7f6f2;
+  --pp-sage-100: #eeece6;
+  --pp-sage-200: #ddd9d0;
+  --pp-sage-300: #c9c3b9;
+
+  /* ---------- Neutrals ---------------------------------------------------- */
+  --pp-canvas: #f2eee8;
+  --pp-surface: #fbf9f5;
+  --pp-surface-soft: #f6f3ed;
+  --pp-surface-sunken: #eae6df;
+  --pp-ink: #2c373e;
+  --pp-ink-soft: #4b5960;
+  --pp-muted: #737e82;
+  --pp-muted-2: #969e9f;
+  --pp-line: #dedbd4;
+  --pp-line-strong: #c9c3b9;
+  --pp-footer-bg: #2c373e;
+  --pp-footer-fg: #f1eee8;
+  --pp-footer-muted: #c2c5c3;
+  --pp-cta-bg: #824633;
+  --pp-cta-fg: #fff9f4;
+
+  /* ---------- Semantic accents ------------------------------------------- */
+  --pp-amber: #92784b;
+  --pp-amber-700: #7a653e;
+  --pp-amber-600: #92784b;
+  --pp-amber-100: #f2ebdc;
+  --pp-rust: #985342;
+  --pp-rust-700: #804538;
+  --pp-rust-600: #985342;
+  --pp-rust-100: #f3e6e2;
+  --pp-blue-700: #526b75;
+  --pp-blue-100: #e7ecee;
+  --pp-violet-700: #696576;
+  --pp-violet-100: #eeedf1;
+
+  /* ---------- Elevation --------------------------------------------------- */
+  --pp-shadow-xs: 0 1px 2px rgba(44, 55, 62, 0.045);
+  --pp-shadow-sm: 0 2px 8px rgba(44, 55, 62, 0.065);
+  --pp-shadow-md: 0 12px 28px -14px rgba(44, 55, 62, 0.18);
+  --pp-shadow-lg: 0 24px 60px -24px rgba(44, 55, 62, 0.24);
+  --pp-shadow-card: 0 1px 2px rgba(44, 55, 62, 0.04), 0 12px 30px -18px rgba(44, 55, 62, 0.14);
+  --pp-focus-ring: 0 0 0 3px rgba(189, 93, 68, 0.22);
+  --pp-focus: var(--pp-focus-ring);
+
+  /* ---------- Signature street-grid pattern ------------------------------ */
+  --pp-pattern-street: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23bd5d44' stroke-width='1' stroke-opacity='0.08'%3E%3Cpath d='M0 32h120M0 82h120M36 0v120M88 0v120'/%3E%3Crect x='46' y='42' width='22' height='20' rx='2'/%3E%3Crect x='8' y='8' width='16' height='13' rx='2'/%3E%3Crect x='98' y='92' width='15' height='14' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* ---------- Softer dark palette ---------------------------------------- */
+  --pp-bg: #191d21;
+  --pp-sidebar-bg: #24292d;
+  --pp-sidebar-fg: #e8e3db;
+  --pp-sidebar-muted: #a7aaab;
+  --pp-accent: #e07b5a;
+  --pp-accent-hover: #ed9273;
+  --pp-accent-soft: #3d2c29;
+  --pp-on-accent: #211713;
+
+  --pp-ok-bg: #29352f;
+  --pp-ok-fg: #b5cbb9;
+  --pp-warn-bg: #383329;
+  --pp-warn-fg: #d1c397;
+  --pp-danger-bg: #3a2b29;
+  --pp-danger-fg: #d4a298;
+  --pp-info-bg: #29343a;
+  --pp-info-fg: #b4c4c9;
+
+  /* ---------- Legacy brand scale → accent -------------------------------- */
+  --pp-emerald-950: #151719;
+  --pp-emerald-900: #f0b39c;
+  --pp-emerald-800: #e89679;
+  --pp-emerald-700: #e07b5a;
+  --pp-emerald-600: #e07b5a;
+  --pp-emerald-500: #e89071;
+  --pp-emerald-400: #e07b5a;
+  --pp-emerald-300: #985744;
+  --pp-emerald-200: #5b3a32;
+  --pp-emerald-100: #3d2c29;
+  --pp-emerald-50: #2e2523;
+
+  /* ---------- Secondary surfaces ----------------------------------------- */
+  --pp-sage-50: #1d2225;
+  --pp-sage-100: #252b2f;
+  --pp-sage-200: #30383d;
+  --pp-sage-300: #414b50;
+
+  /* ---------- Neutrals ---------------------------------------------------- */
+  --pp-canvas: #191d21;
+  --pp-surface: #23282d;
+  --pp-surface-soft: #20252a;
+  --pp-surface-sunken: #15191d;
+  --pp-ink: #e8e4dc;
+  --pp-ink-soft: #c9c7c2;
+  --pp-muted: #a2a7a9;
+  --pp-muted-2: #7d8589;
+  --pp-line: #343a3e;
+  --pp-line-strong: #4a5155;
+  --pp-footer-bg: #141719;
+  --pp-footer-fg: #e8e4dc;
+  --pp-footer-muted: #a2a7a9;
+  --pp-cta-bg: #382923;
+  --pp-cta-fg: #f0c4b3;
+
+  /* ---------- Semantic accents ------------------------------------------- */
+  --pp-amber: #c6ad70;
+  --pp-amber-700: #d2bf8c;
+  --pp-amber-600: #c6ad70;
+  --pp-amber-100: #383329;
+  --pp-rust: #d29b8d;
+  --pp-rust-700: #dfb0a5;
+  --pp-rust-600: #d29b8d;
+  --pp-rust-100: #3a2b29;
+  --pp-blue-700: #b4c4c9;
+  --pp-blue-100: #29343a;
+  --pp-violet-700: #c6c0d1;
+  --pp-violet-100: #34323b;
+
+  /* ---------- Elevation --------------------------------------------------- */
+  --pp-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --pp-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --pp-shadow-md: 0 12px 28px -14px rgba(0, 0, 0, 0.8);
+  --pp-shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+  --pp-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px -18px rgba(0, 0, 0, 0.7);
+  --pp-focus-ring: 0 0 0 3px rgba(224, 123, 90, 0.3);
+  --pp-focus: var(--pp-focus-ring);
+
+  /* ---------- Signature street-grid pattern ------------------------------ */
+  --pp-pattern-street: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23e8e4dc' stroke-width='1' stroke-opacity='0.08'%3E%3Cpath d='M0 32h120M0 82h120M36 0v120M88 0v120'/%3E%3Crect x='46' y='42' width='22' height='20' rx='2'/%3E%3Crect x='8' y='8' width='16' height='13' rx='2'/%3E%3Crect x='98' y='92' width='15' height='14' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root {
+  /* ---------- Typography -------------------------------------------------- */
+  --pp-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pp-fs-display: clamp(2rem, 1.2rem + 2.4vw, 3rem);
+  --pp-fs-h1: clamp(1.55rem, 1.15rem + 1.2vw, 2.1rem);
+  --pp-fs-h2: clamp(1.2rem, 1.05rem + 0.6vw, 1.45rem);
+  --pp-fs-h3: 1.08rem;
+  --pp-fs-body-lg: 1.02rem;
+  --pp-fs-body: 0.94rem;
+  --pp-fs-sm: 0.83rem;
+  --pp-fs-xs: 0.76rem;
+  --pp-fs-2xs: 0.68rem;
+  --pp-lh: 1.55;
+  --pp-lh-display: 1.12;
+  --pp-fw-medium: 500;
+  --pp-fw-semibold: 600;
+  --pp-fw-bold: 700;
+  --pp-fw-extrabold: 800;
+  --pp-tracking-display: -0.032em;
+  --pp-tracking-tight: -0.02em;
+  --pp-tracking-wide: 0.04em;
+  --pp-tracking-caps: 0.09em;
+
+  /* ---------- Spacing ----------------------------------------------------- */
+  --pp-space-1: 4px;
+  --pp-space-2: 8px;
+  --pp-space-3: 12px;
+  --pp-space-4: 16px;
+  --pp-space-5: 20px;
+  --pp-space-6: 24px;
+  --pp-space-7: 32px;
+  --pp-space-8: 40px;
+  --pp-space-9: 56px;
+  --pp-space-10: 72px;
+  --pp-sp-1: var(--pp-space-1);
+  --pp-sp-2: var(--pp-space-2);
+  --pp-sp-3: var(--pp-space-3);
+  --pp-sp-4: var(--pp-space-4);
+  --pp-sp-5: var(--pp-space-5);
+  --pp-sp-6: var(--pp-space-6);
+  --pp-sp-7: var(--pp-space-7);
+  --pp-sp-8: var(--pp-space-8);
+  --pp-sp-9: var(--pp-space-9);
+  --pp-sp-10: var(--pp-space-10);
+
+  /* ---------- Shape ------------------------------------------------------- */
+  --pp-radius-sm: 10px;
+  --pp-radius-md: 14px;
+  --pp-radius-lg: 18px;
+  --pp-radius-xl: 26px;
+  --pp-radius-full: 999px;
+  --pp-radius-pill: 999px;
+  --pp-r-xs: 8px;
+  --pp-r-sm: var(--pp-radius-sm);
+  --pp-r-md: var(--pp-radius-md);
+  --pp-r-lg: var(--pp-radius-lg);
+  --pp-r-xl: var(--pp-radius-xl);
+  --pp-r-pill: var(--pp-radius-pill);
+
+  /* ---------- Layout metrics --------------------------------------------- */
+  --pp-container: 1280px;
+  --pp-container-2xl: 1440px;
+  --pp-container-md: 940px;
+  --pp-container-xs: 440px;
+  --pp-gutter: 24px;
+  --pp-nav-h: 72px;
+  --pp-nav-h-mobile: 62px;
+  --pp-tabbar-h: 62px;
+  --pp-sidebar-w: 264px;
+  --pp-market-sidebar-w: 368px;
+  --pp-section-y: clamp(2rem, 4vw, 3.25rem);
+  --pp-tap: 44px;
+
+  /* ---------- Motion ------------------------------------------------------ */
+  --pp-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --pp-transition: 220ms var(--pp-ease-out);
+  --pp-transition-slow: 320ms var(--pp-ease-out);
+  --pp-dur-slow: 320ms;
+  --pp-theme-transition: 360ms;
+
+  /* ---------- Z-index ----------------------------------------------------- */
+  --pp-z-raised: 5;
+  --pp-z-sticky: 40;
+  --pp-z-drawer: 60;
+  --pp-z-modal: 80;
+  --pp-z-toast: 90;
+  --pp-z-tooltip: 100;
+}
