@@ -1,87 +1,63 @@
 # PinjamPakai — Perpustakaan Barang Warga
 
-Aplikasi web pinjam-meminjam barang untuk komunitas RT/RW/perumahan. Warga bisa
-memasang barang yang jarang dipakai (bor, tenda, projector, perkakas), mencari
-barang tetangga, mengajukan peminjaman, dan mengikuti antrean FIFO yang adil.
-Mendukung SDG 12 (konsumsi & produksi bertanggung jawab) dan SDG 11 (komunitas
-berkelanjutan).
+PinjamPakai adalah aplikasi web untuk meminjam dan berbagi barang antarwarga di lingkungan RT/RW atau perumahan. Warga dapat menawarkan barang yang jarang digunakan, mencari barang milik tetangga, dan mengajukan peminjaman dengan sistem antrean FIFO yang adil.
 
-> **Demo siap jalan tanpa database server.** Secara default backend memakai
-> PGlite — PostgreSQL sungguhan yang berjalan sebagai WASM di dalam proses Node.
-> Jika `DATABASE_URL` diisi, aplikasi otomatis beralih ke `pg` Pool
-> (kompatibel Supabase / Neon / PostgreSQL mana pun) dengan skema SQL yang sama.
->
-> Foto unggahan juga bisa disimpan di **Neon Storage / S3-compatible** cukup
-> dengan mengisi variabel `AWS_*` + `S3_BUCKET`; jika kosong, foto disimpan di
-> `public/uploads`. Karena bucket bersifat privat, foto disajikan lewat proxy
-> `/api/uploads/storage/<key>` (tanpa ACL publik dan tanpa URL presigned yang
-> kedaluwarsa).
+Aplikasi ini mendukung **SDG 11 (Kota dan Komunitas Berkelanjutan)** dan **SDG 12 (Konsumsi dan Produksi yang Bertanggung Jawab)**.
 
-## Fitur utama
+## Fitur Utama
 
-| Area | Yang bisa dilakukan |
-| --- | --- |
-| Marketplace | Hero, pencarian, chip kategori, filter (kategori, status, kondisi, blok, jarak, tanggal), 4 bagian kurasi, kartu foto besar |
-| Detail barang | Galeri, pemilik, aturan, deposit, kalender ketersediaan, permintaan pinjam, permintaan kontak privacy, laporan, kontrol pemilik |
-| Pasang/ubah barang | Upload 3–6 foto (multipart), pratinjau langsung, validasi, kategori daun, jeda/aktifkan listing |
-| Dashboard | Statistik, grafik 6 bulan, kategori rekursif, tenggat, panel pemilik & peminjam, persetujuan, undo |
-| Antrean | Posisi FIFO, status `waiting → next → ready`, konfirmasi serah terima oleh pemilik, notifikasi |
-| Terdekat | Graph blok berbobot, Dijkstra, BFS, peta SVG, rute terpendek, jarak meter |
-| Riwayat | Filter status, detail pinjaman, ekspor CSV |
-| Admin RT | Verifikasi/modifikasi barang, pengguna, kategori, blok & sisi graph, laporan, log audit, pengaturan, undo |
-| Lainnya | Auth (3 peran), RBAC, atur ulang kata sandi, wishlist lokal, theme terang/gelap, bantuan/FAQ, struktur data, 404 |
+- **Marketplace:** Cari dan filter barang berdasarkan kategori, kondisi, lokasi, dan ketersediaan.
+- **Peminjaman:** Ajukan peminjaman, kelola permintaan, dan ikuti antrean FIFO.
+- **Manajemen Barang:** Tambah, edit, unggah foto, dan atur ketersediaan barang.
+- **Dashboard:** Statistik, riwayat, tenggat peminjaman, dan aktivitas pengguna.
+- **Lokasi Terdekat:** Peta blok, pencarian rute, serta algoritma Dijkstra dan BFS.
+- **Admin RT/RW:** Kelola pengguna, barang, kategori, laporan, dan pengaturan.
+- **Autentikasi:** Sistem login dengan peran warga dan admin.
+- **Tema:** Tampilan terang dan gelap.
 
-## Tema & tampilan
+## Teknologi
 
-Tampilan mengikuti dua paleta lengkap:
+- Frontend: HTML, CSS, JavaScript (ES Modules)
+- Backend: Node.js dan Express
+- Database: PGlite atau PostgreSQL
+- Penyimpanan foto: Local storage atau S3-compatible storage
+- Struktur data: Tree, Queue, Linked List, Graph, dan Stack
 
-- **Terang** — latar `#fbfcf9`, sidebar/permukaan sekunder `#f5df89`,
-  aksen `#ca3648`, teks `#2e1968`.
-- **Gelap** — latar `#000303`, sidebar/permukaan sekunder `#407263`,
-  aksen `#c88964`, teks `#f7f1bf`.
+## Mulai Menjalankan Aplikasi
 
-Tombol Sun/Moon ada di sidebar desktop, header (tablet/mobile), drawer, dan
-halaman masuk. Perpindahan instan (tanpa reload), tersimpan di `localStorage`,
-transisi 220 ms, dan berlaku untuk seluruh halaman, modal, dropdown, dan
-formulir. Sidebar marketplace desktop lebar 368 px berisi pencarian, navigasi
-berikon Lucide, lokasi, kategori, wishlist, dan tombol **Pasang barang**.
-
-
-## Struktur data yang benar-benar dipakai
-
-| Struktur | Implementasi | Dipakai untuk |
-| --- | --- | --- |
-| Tree + rekursi | `server/structures/categoryTree.js`, `recursive.js` | Kategori bertingkat; pencarian induk mencakup turunan; hitung jumlah barang rekursif |
-| Queue (FIFO) | `server/structures/queue.js` | Antrean peminjaman; `syncQueue` merapikan posisi setelah pembatalan/pengembalian |
-| Singly linked list | `server/structures/linkedList.js` | Daftar barang tersedia di halaman struktur data (node → next) |
-| Weighted graph | `server/structures/graph.js` | Blok sebagai simpul, jalur meter sebagai bobot; Dijkstra + BFS |
-| Stack (LIFO) | `server/structures/stack.js` | Undo aksi aman; aksi dibangun dari tabel `actions`, audit tetap utuh |
-
-Lihat `/struktur` di aplikasi untuk visualisasi data langsung dari database.
-
-## Mulai cepat
-
-Butuh Node.js ≥ 20.
+Pastikan Node.js versi 20 atau lebih baru sudah terpasang.
 
 ```bash
+git clone https://github.com/Caretaaa/pinjampakai.git
 cd pinjampakai
 npm install
-npm run seed        # opsional: reset + isi data demo
-npm start           # http://localhost:3000
 ```
 
-Port default 3000. Untuk port lain:
+Isi data demo (opsional):
 
 ```bash
-PORT=3100 npm start
+npm run seed
 ```
 
-Buka `http://localhost:3100/`.
+Jalankan aplikasi:
 
-### Akun demo
+```bash
+npm start
+```
 
-Kata sandi untuk semua akun demo: **`demo1234`**
+Buka aplikasi di browser:
 
+http://localhost:3000
+
+## Akun Demo
+
+Password untuk semua akun demo: `demo1234`
+
+| Email | Peran |
+|---|---|
+| ratna@warga.id | Warga (pemilik barang) |
+| agus@warga.id | Warga (peminjam) |
+| admin@pinjampakai.id | Admin |
 | Email | Peran | Catatan |
 | --- | --- | --- |
 | `ratna@warga.id` | warga (pemilik) | Punya barang & permintaan masuk |
@@ -126,19 +102,29 @@ dan baris yang sudah ada; ia tidak mengimpor `.data/pglite` dengan sendirinya.
 ## Perintah
 
 ```bash
-npm start        # jalankan server
-npm run dev      # jalankan dengan auto-reload (node --watch)
-npm run seed     # reset + isi ulang data demo
-npm test         # unit test struktur data (8 test)
-npm run test:api # integrasi REST end-to-end (23 pemeriksaan)
-npm run test:ui  # pemeriksaan UI via Chromium (butuh puppeteer-core + chromium)
+npm start       # Menjalankan aplikasi
+npm run dev     # Menjalankan dengan auto-reload
+npm run seed    # Mengisi ulang data demo
+npm test        # Menjalankan unit test
+npm run test:api # Menjalankan API test
+npm run test:ui  # Menjalankan UI test
 ```
-
-`test:ui` memakai Chromium di `/usr/bin/chromium`; ubah `executablePath` pada
-`scripts/ui-check*.mjs` bila beda.
 
 ## Konfigurasi
 
+Salin file `.env.example` menjadi `.env` untuk mengatur konfigurasi aplikasi.
+
+Secara default, aplikasi menggunakan PGlite sehingga tidak membutuhkan database server tambahan. Jika `DATABASE_URL` diisi, aplikasi akan menggunakan PostgreSQL seperti Supabase atau Neon.
+
+## Struktur Project
+
+```text
+public/       Frontend aplikasi
+server/       Backend, API, database, dan struktur data
+test/         Unit test dan integrasi
+scripts/      Script pengujian dan seed
+docs/         Dokumentasi instalasi, API, dan database
+```
 Salin `.env.example` menjadi `.env`. Variabel penting:
 
 - `DATABASE_URL` — kosong = PGlite; diisi = PostgreSQL/Supabase/Neon.
@@ -185,4 +171,4 @@ token di `sessionStorage` per tab, dan CSRF dijaga lewat pemeriksaan same-origin
 
 ## Lisensi
 
-Dibuat sebagai proyek demo komunitas. Bebas dipakai dan dimodifikasi.
+Proyek demo komunitas yang bebas digunakan dan dimodifikasi.
