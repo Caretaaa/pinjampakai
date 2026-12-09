@@ -88,6 +88,8 @@ export async function runSeed(tx, { reset = false } = {}) {
   // 4. Barang
   for (const item of seed.items) {
     const owner = seed.users.find((u) => u.id === item.owner);
+    const block = seed.blocks.find((row) => row.id === owner.block_id);
+    const pickupAddress = `Lokasi demo: ${block.name}, Perumahan Sukamaju`;
     await insert(tx, 'items', {
       id: item.id,
       owner_id: item.owner,
@@ -96,6 +98,8 @@ export async function runSeed(tx, { reset = false } = {}) {
       description: item.description,
       condition: item.condition,
       block_id: owner.block_id,
+      pickup_address: pickupAddress,
+      maps_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pickupAddress)}`,
       availability: item.availability,
       max_days: item.maxDays,
       rules: item.rules,
@@ -112,6 +116,10 @@ export async function runSeed(tx, { reset = false } = {}) {
 
   // 5. Permintaan peminjaman (termasuk antrean & riwayat)
   for (const request of seed.requests) {
+    const requestedItem = seed.items.find((item) => item.id === request.item);
+    const handoverStatus = request.status !== 'approved'
+      ? 'pending'
+      : requestedItem?.fee > 0 ? 'awaiting_payment' : 'ready_for_pickup';
     await insert(tx, 'borrow_requests', {
       id: request.id,
       item_id: request.item,
@@ -120,6 +128,10 @@ export async function runSeed(tx, { reset = false } = {}) {
       start_date: dateOffset(request.startOffset),
       end_date: dateOffset(request.endOffset),
       status: request.status,
+      handover_status: handoverStatus,
+      handover_ready_at: handoverStatus === 'ready_for_pickup'
+        ? atHoursAgo(Math.abs(request.decidedOffset || 0) * 24)
+        : null,
       note: request.note || '',
       rejection_reason: request.rejectionReason || '',
       requested_at: atHoursAgo(Math.abs(request.requestedOffset || 0) * 24),
@@ -242,6 +254,16 @@ export async function runSeed(tx, { reset = false } = {}) {
   }
 
   return { users: users.length, items: seed.items.length };
+}
+
+export async function ensureCatalogCategories(tx) {
+  for (const category of seed.categories) {
+    await tx.query(
+      `INSERT INTO categories (id, name, slug, parent_id, icon, sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO NOTHING`,
+      [category.id, category.name, category.slug, category.parent_id, category.icon || null, category.sort_order || 0],
+    );
+  }
 }
 
 export { newId, todayISO };

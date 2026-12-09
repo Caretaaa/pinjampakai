@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pinjampakai
+      POSTGRES_PASSWORD: pinjampakai
+      POSTGRES_DB: pinjampakai_test
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pinjampakai -d pinjampakai_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - pinjampakai_pgdata:/var/lib/postgresql/data
+
+volumes:
+  pinjampakai_pgdata:

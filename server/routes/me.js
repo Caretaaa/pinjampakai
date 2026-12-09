@@ -5,6 +5,7 @@ import { getSummary, getOwnerPanel, getBorrowerPanel, getDeadlines } from '../se
 import { listHistory } from '../services/requests.js';
 import { listNotifications, markRead, markAllRead, unreadCount } from '../services/notifications.js';
 import { listContacts, respondContact } from '../services/contact.js';
+import { listInbox, getConversation, sendMessage } from '../services/messages.js';
 import { createReport } from '../services/admin.js';
 import { getUndoState, undoLast } from '../services/undo.js';
 
@@ -93,6 +94,30 @@ router.post(
     const updated = await markRead(req.user.id, req.params.id);
     if (!updated) throw AppError.notFound('Notifikasi tidak ditemukan.');
     res.json({ ok: true, unread: await unreadCount(req.user.id) });
+  }),
+);
+
+router.get(
+  '/inbox',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json({ threads: await listInbox(req.user) });
+  }),
+);
+
+router.get(
+  '/inbox/:requestId',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json(await getConversation(req.user, req.params.requestId));
+  }),
+);
+
+router.post(
+  '/inbox/:requestId',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.status(201).json({ message: await sendMessage(req.user, req.params.requestId, req.body || {}) });
   }),
 );
 

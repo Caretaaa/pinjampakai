@@ -9,6 +9,7 @@ import {
   setSelectedBlock,
   communityName,
   loadSession,
+  setUnread,
 } from '../core/store.js';
 import { meApi, authApi } from '../core/api.js';
 import { themeToggleButton } from '../core/theme.js';
@@ -27,6 +28,7 @@ const NAV_LINKS = [
   { href: '/dashboard', label: 'Dashboard', icon: 'dashboard', auth: true },
   { href: '/barang-saya', label: 'Barang saya', icon: 'box', auth: true },
   { href: '/permintaan-saya', label: 'Permintaan saya', icon: 'inbox', auth: true },
+  { href: '/inbox', label: 'Inbox', icon: 'mail', auth: true },
   { href: '/bantuan', label: 'Bantuan', icon: 'help' },
   { href: '/struktur', label: 'Struktur data', icon: 'list' },
 ];
@@ -36,6 +38,12 @@ const TYPE_ICONS = {
   queue: 'clock',
   late: 'alert',
   contact: 'phone',
+  chat: 'mail',
+  approval: 'checkCircle',
+  rejection: 'alert',
+  payment: 'checkCircle',
+  due: 'calendar',
+  welcome: 'sparkles',
   moderation: 'shield',
   return: 'checkCircle',
   info: 'bell',
@@ -66,7 +74,7 @@ function brandLockup() {
       'span',
       { class: 'pp-brand__text' },
       el('span', { class: 'pp-brand__name' }, 'Pinjam', el('span', { text: 'Pakai' })),
-      el('span', { class: 'pp-brand__tagline pp-hide-mobile', text: 'Perpustakaan barang warga' }),
+      el('span', { class: 'pp-brand__tagline pp-hide-mobile', text: 'Barang rumah, dipakai bersama' }),
     ),
   );
 }
@@ -171,22 +179,23 @@ async function openNotifications(anchor) {
   }
 
   const panel = el('div', { class: 'pp-popover pp-notif-panel' });
+  const unreadLabel = el('span', { class: 'pp-notif-panel__unread', text: 'Memuat…' });
   panel.appendChild(
     el(
       'div',
       { class: 'pp-notif-panel__head' },
-      el('h3', { text: 'Notifikasi' }),
+      el('div', {}, el('h3', { text: 'Notifikasi' }), unreadLabel),
       el('button', {
         class: 'pp-btn pp-btn--ghost pp-btn--sm',
         type: 'button',
-        text: 'Tandai dibaca',
+        text: 'Tandai semua dibaca',
         onclick: async () => {
           try {
             await meApi.markAllRead();
-            panel.querySelectorAll('.pp-notif').forEach((node) => node.classList.remove('is-unread'));
-            const dot = document.querySelector('.pp-notif__count');
-            if (dot) dot.remove();
-            toast({ title: 'Semua notifikasi ditandai dibaca', tone: 'success' });
+            panel.querySelectorAll('.pp-notif-item').forEach((node) => node.classList.remove('is-unread'));
+            unreadLabel.textContent = '0 belum dibaca';
+            setUnread(0);
+            toast({ title: 'Notifikasi sudah dibaca', tone: 'success' });
           } catch (error) {
             toastError(error);
           }
@@ -201,6 +210,7 @@ async function openNotifications(anchor) {
 
   try {
     const data = await meApi.notifications(12);
+    unreadLabel.textContent = `${Number(data.unread || 0)} belum dibaca`;
     clear(list);
     if (!data.notifications?.length) {
       list.appendChild(
@@ -217,16 +227,20 @@ async function openNotifications(anchor) {
       const item = el(
         'a',
         {
-          class: `pp-notif${note.is_read ? '' : ' is-unread'}`,
+          class: `pp-notif-item${note.is_read ? '' : ' is-unread'}`,
           href: note.link || '#/dashboard',
-          onclick: async () => {
+          onclick: async (event) => {
+            event.preventDefault();
             if (!note.is_read) {
               try {
-                await meApi.markRead(note.id);
+                const result = await meApi.markRead(note.id);
+                setUnread(result.unread);
               } catch {
                 /* abaikan */
               }
             }
+            panel.classList.remove('is-open');
+            location.hash = (note.link || '#/dashboard').replace(/^#/, '');
           },
         },
         el(
@@ -241,6 +255,7 @@ async function openNotifications(anchor) {
           el('span', { class: 'pp-notif__body', text: note.body }),
           el('span', { class: 'pp-notif__time', text: timeAgo(note.created_at) }),
         ),
+        el('span', { class: 'pp-notif__action', text: 'Buka' }),
       );
       list.appendChild(item);
     }
@@ -293,6 +308,7 @@ function toggleUserMenu(wrap, button) {
     menuLink('dashboard', 'Dashboard', '/dashboard'),
     menuLink('box', 'Barang saya', '/barang-saya'),
     menuLink('inbox', 'Permintaan saya', '/permintaan-saya'),
+    menuLink('mail', 'Inbox', '/inbox'),
     menuLink('clock', 'Antrean', '/antrean'),
     menuLink('history', 'Riwayat', '/riwayat'),
     isAdmin() ? menuLink('shield', 'Panel admin', '/admin') : null,
@@ -339,7 +355,7 @@ export function renderTopnav() {
       el(
         'button',
         {
-          class: 'pp-notif',
+          class: 'pp-notif-trigger',
           type: 'button',
           'aria-label': 'Notifikasi',
           onclick: () => openNotifications(notifWrap),
@@ -557,7 +573,7 @@ export function renderFooter() {
           el('div', { class: 'pp-footer__brand-name' }, 'Pinjam', el('span', { text: 'Pakai' })),
           el('p', {
             class: 'pp-footer__tagline',
-            text: 'Perpustakaan barang warga: pinjam, pakai, kembalikan. Mengurangi belanja barang yang jarang dipakai di lingkungan RT/RW.',
+            text: 'Peralatan rumah, furnitur, perlengkapan bayi, dan barang lain yang jarang dipakai bisa bermanfaat lagi untuk tetangga.',
           }),
           el(
             'span',

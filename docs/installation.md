@@ -99,7 +99,7 @@ memiliki izin `s3:PutObject`, `s3:GetObject`, dan `s3:ListBucket`.
 | Variabel | Default | Fungsi |
 | --- | --- | --- |
 | `PORT` | `3000` | Port HTTP |
-| `NODE_ENV` | `development` | `production` mengaktifkan SSL DB & cookie secure |
+| `NODE_ENV` | `development` | `production` mengaktifkan SSL DB |
 | `JWT_SECRET` | dev secret | Tanda tangan token; **wajib diganti** di production |
 | `JWT_EXPIRES_IN` | `7d` | Masa berlaku sesi |
 | `DATABASE_URL` | kosong | Jika diisi → `pg` Pool, jika kosong → PGlite |
@@ -135,3 +135,56 @@ Kata sandi: `demo1234`.
   foto fallback otomatis dipakai bila URL gagal dimuat.
 - **Data demo berantakan** → `npm run seed` (server sebaiknya dimatikan dulu
   saat memakai PGlite).
+
+## Backend Rust dan PostgreSQL
+
+Backend Rust memerlukan server PostgreSQL dan tidak memakai PGlite. Untuk dev
+lokal atau tes integrasi, jalankan PostgreSQL yang didefinisikan di
+`docker-compose.yml`:
+
+```bash
+docker compose up -d postgres
+export DATABASE_URL='postgresql://pinjampakai:pinjampakai@localhost:5432/pinjampakai_test?sslmode=disable'
+cargo run --manifest-path rust/Cargo.toml
+```
+
+Migrasi SQLx berjalan saat start. Seed demo hanya berjalan bila `users` kosong.
+Perintah `cargo run --manifest-path rust/Cargo.toml -- seed` mengisi database
+kosong; `-- seed --reset` menghapus seluruh data lebih dulu. Reset tidak boleh
+dijalankan pada database produksi.
+
+`PGLITE_PATH` dan direktori `.data/pglite` tetap dipakai backend Node selama
+migrasi bertahap, tetapi Rust mengabaikannya dan tidak menyalin datanya. Untuk
+memindahkan PGlite lama, ekspor sebagai SQL memakai `pg_dump` WASM dari
+`@electric-sql/pglite-tools`, lalu impor ke PostgreSQL kosong dengan `psql`.
+Untuk PostgreSQL yang sudah berjalan, buat backup custom menggunakan
+`pg_dump --format=custom --no-owner --file=pinjampakai.dump "$DATABASE_URL"`
+dan pulihkan dengan `pg_restore --no-owner --no-privileges
+--dbname="$DATABASE_URL" pinjampakai.dump` sebelum menyalakan Rust.
+
+Contoh ekspor PGlite lama dari direktori sementara yang memasang
+`@electric-sql/pglite` dan `@electric-sql/pglite-tools`:
+
+```js
+import { writeFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { pgDump } from '@electric-sql/pglite-tools/pg_dump';
+
+const pg = await PGlite.create('D:/Downloads/pinjampakai/.data/pglite');
+try {
+  const dump = await pgDump({ pg });
+  await writeFile('pglite-export.sql', await dump.text());
+} finally {
+  await pg.close();
+}
+```
+
+Impor dump ke database kosong sebelum startup Rust:
+
+```bash
+psql "$DATABASE_URL" --file=pglite-export.sql
+```
+
+Koneksi ke PostgreSQL remote memaksa `sslmode=verify-full` pada binary Rust;
+sertifikat CA dan nama host harus valid. `sslmode=disable` hanya diizinkan
+untuk alamat loopback saat `NODE_ENV` bukan `production`.

@@ -449,6 +449,17 @@ html.pp-theme-fade body * {
   background: linear-gradient(180deg, var(--pp-surface-soft) 0%, var(--pp-bg) 100%);
   border-bottom: 1px solid var(--pp-line);
 }
+.pp-hero__bg {
+  inset: -40px 0;
+  translate: 0 var(--pp-parallax-y, 0px);
+}
+.pp-item-card__media img {
+  translate: 0 var(--pp-parallax-y, 0px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-hero__bg,
+  .pp-item-card__media img { translate: none !important; }
+}
 @media (min-width: 1200px) {
   body.pp-market-active .pp-hero__inner {
     padding-top: 26px;

@@ -1,16 +1,17 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../config.js';
-import { runSeed } from './seed.js';
+import { ensureCatalogCategories, runSeed } from './seed.js';
 
 let driver = null;
 let driverKind = 'unknown';
 
 async function createPgliteDriver() {
   const { PGlite } = await import('@electric-sql/pglite');
-  await fs.mkdir(config.pglitePath, { recursive: true });
+  const inMemory = process.env.PGLITE_MEMORY === 'true';
+  if (!inMemory) await fs.mkdir(config.pglitePath, { recursive: true });
   // PGlite = PostgreSQL (WASM) embedded, sehingga demo berjalan tanpa server DB.
-  const pglite = new PGlite(config.pglitePath);
+  const pglite = inMemory ? new PGlite() : new PGlite(config.pglitePath);
   await pglite.waitReady;
   return {
     kind: 'pglite',
@@ -80,6 +81,7 @@ export async function initDb({ forceSeed = false, reset = false } = {}) {
       await runSeed(tx, { reset });
     });
   }
+  await driver.withTransaction((tx) => ensureCatalogCategories(tx));
   return { kind: driverKind, seeded: reset || forceSeed || !hasUsers };
 }
 

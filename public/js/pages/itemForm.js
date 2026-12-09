@@ -1,6 +1,6 @@
 import { el, clear } from '../core/dom.js';
 import { icon, categoryIcon } from '../core/icons.js';
-import { catalogApi, api } from '../core/api.js';
+import { catalogApi, api, meApi } from '../core/api.js';
 import { getState } from '../core/store.js';
 import { money, itemPhoto } from '../core/format.js';
 import {
@@ -255,6 +255,11 @@ export async function render(ctx) {
     source.condition || '',
   );
   const block = selectInput('block_id', blockOptions, source.block?.id || state.user?.block_id || '');
+  const pickupAddress = textInput('pickup_address', { placeholder: 'Contoh: Jl. Melati No. 12, Blok A', value: source.pickup_address || '', required: true, maxLength: '300' });
+  const mapsUrl = textInput('maps_url', { type: 'url', placeholder: 'https://maps.app.goo.gl/...', value: source.maps_url || '', required: true, maxLength: '500' });
+  const whatsappPhone = textInput('whatsapp_phone', { type: 'tel', placeholder: '08xxxxxxxxxx', value: state.user?.phone || '', maxLength: '24' });
+  pickupAddress.maxLength = 300;
+  mapsUrl.maxLength = 500;
   const maxDays = textInput('max_days', { type: 'number', value: String(source.max_days || 7), min: '1', max: '30' });
   const deposit = textInput('deposit', { type: 'number', value: String(source.deposit || 0), min: '0', max: '5000000' });
   const fee = textInput('fee', { type: 'number', value: String(source.fee || 0), min: '0', max: '5000000' });
@@ -265,6 +270,7 @@ export async function render(ctx) {
   });
   rules.value = source.rules || '';
   const availableNow = el('input', { type: 'checkbox', checked: source.availability !== 'inactive' });
+  const whatsappEnabled = el('input', { type: 'checkbox', checked: Boolean(source.whatsapp_enabled) });
   const photos = photoEditor(source.photos || []);
   const submit = el('button', {
     class: 'pp-btn pp-btn--primary pp-btn--lg',
@@ -283,6 +289,9 @@ export async function render(ctx) {
         if (description.value.trim().length < 10) errors.push('Deskripsi minimal 10 karakter.');
         if (!category.value) errors.push('Pilih kategori barang.');
         if (!block.value) errors.push('Pilih blok lokasi.');
+        if (pickupAddress.value.trim().length < 8) errors.push('Masukkan alamat pengambilan yang lengkap.');
+        if (!mapsUrl.value.trim()) errors.push('Masukkan tautan pin Google Maps barang.');
+        if (whatsappEnabled.checked && !whatsappPhone.value.trim()) errors.push('Isi nomor WhatsApp untuk mengaktifkan tombol WhatsApp.');
         const days = Number(maxDays.value);
         if (!(days >= 1 && days <= 30)) errors.push('Durasi maksimal harus 1–30 hari.');
         if (errors.length) {
@@ -295,6 +304,9 @@ export async function render(ctx) {
           category_id: category.value,
           condition: condition.value,
           block_id: block.value,
+          pickup_address: pickupAddress.value.trim(),
+          maps_url: mapsUrl.value.trim(),
+          whatsapp_enabled: whatsappEnabled.checked,
           max_days: days,
           deposit: Number(deposit.value || 0),
           fee: Number(fee.value || 0),
@@ -304,6 +316,9 @@ export async function render(ctx) {
         };
         setButtonBusy(submit, true);
         try {
+          if (whatsappPhone.value.trim() && whatsappPhone.value.trim() !== (state.user?.phone || '')) {
+            await meApi.updateProfile({ phone: whatsappPhone.value.trim() });
+          }
           let result;
           if (isEdit) {
             result = await catalogApi.updateItem(ctx.params.id, payload);
@@ -333,16 +348,21 @@ export async function render(ctx) {
     formSection('Foto barang', 'Foto pertama dipakai sebagai sampul kartu.', photos.node),
     formSection(
       'Lokasi & peminjaman',
-      'Atur di mana barang tersedia dan bagaimana peminjaman berjalan.',
+      'Gunakan titik temu aman di lingkungan, seperti pos satpam atau tempat umum. Hindari alamat rumah pribadi. Lokasi hanya terlihat setelah pesanan siap diambil.',
       el('div', { class: 'pp-two-col' },
         el('label', { class: 'pp-field' }, el('span', { class: 'pp-label' }, 'Blok lokasi', el('span', { class: 'pp-req', text: ' *' })), block),
         el('label', { class: 'pp-field' }, el('span', { class: 'pp-label', text: 'Durasi maksimal (hari)' }), maxDays),
       ),
+      el('label', { class: 'pp-field' }, el('span', { class: 'pp-label' }, 'Titik temu pengambilan', el('span', { class: 'pp-req', text: ' *' })), pickupAddress, el('span', { class: 'pp-help', text: 'Pilih lokasi bersama yang aman, misalnya pos satpam atau fasilitas umum.' })),
+      el('label', { class: 'pp-field' }, el('span', { class: 'pp-label' }, 'Tautan Google Maps', el('span', { class: 'pp-req', text: ' *' })), mapsUrl, el('span', { class: 'pp-help', text: 'Buka Google Maps, pilih Bagikan, lalu tempel tautannya di sini.' })),
       el('div', { class: 'pp-two-col' },
         el('label', { class: 'pp-field' }, el('span', { class: 'pp-label', text: 'Deposit (Rp)' }), deposit, el('span', { class: 'pp-help', text: 'Dikembalikan setelah barang selesai.' })),
         el('label', { class: 'pp-field' }, el('span', { class: 'pp-label', text: 'Biaya pemeliharaan (Rp)' }), fee, el('span', { class: 'pp-help', text: 'Isi 0 jika tidak ada.' })),
       ),
+      el('label', { class: 'pp-field' }, el('span', { class: 'pp-label', text: 'Nomor WhatsApp' }), whatsappPhone, el('span', { class: 'pp-help', text: 'Disimpan di profilmu. Nomor hanya dibagikan lewat tombol WhatsApp pada pesanan yang sudah dibayar.' })),
       el('label', { class: 'pp-field' }, el('span', { class: 'pp-label', text: 'Aturan penggunaan' }), rules, el('span', { class: 'pp-help', text: 'Satu aturan per baris.' })),
+      el('label', { class: 'pp-check', style: { marginTop: '14px' } }, whatsappEnabled, el('span', { text: 'Izinkan tombol WhatsApp setelah pembayaran berhasil' })),
+      el('span', { class: 'pp-help', text: 'Nomor tidak muncul di kartu barang atau halaman publik.' }),
       el('label', { class: 'pp-check', style: { marginTop: '14px' } }, availableNow, el('span', { text: 'Tampilkan sebagai tersedia sekarang (nonaktifkan untuk menjeda listing)' })),
     ),
     el(

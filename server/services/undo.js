@@ -82,15 +82,18 @@ async function applyInverse(tx, action) {
           : before.availability ?? item.availability;
       await tx.query(
         `UPDATE items SET name = $1, description = $2, category_id = $3, condition = $4,
-           block_id = $5, max_days = $6, rules = $7, deposit = $8, fee = $9, photos = $10,
-           availability = $11
-         WHERE id = $12`,
+           block_id = $5, pickup_address = $6, maps_url = $7, whatsapp_enabled = $8, max_days = $9, rules = $10,
+           deposit = $11, fee = $12, photos = $13, availability = $14
+         WHERE id = $15`,
         [
           before.name ?? item.name,
           before.description ?? item.description,
           before.category_id ?? item.category_id,
           before.condition ?? item.condition,
           before.block_id ?? item.block_id,
+          before.pickup_address ?? item.pickup_address,
+          before.maps_url ?? item.maps_url,
+          before.whatsapp_enabled ?? Boolean(item.whatsapp_enabled),
           before.max_days ?? item.max_days,
           before.rules ?? item.rules,
           before.deposit ?? item.deposit,

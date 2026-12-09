@@ -6,9 +6,9 @@ Prefix: **`/api`**. Semua respons bertipe JSON. Error berbentuk:
 { "error": { "code": "VALIDATION_ERROR", "message": "…", "details": { "field": "…" } } }
 ```
 
-Autentikasi memakai cookie `pp_session` (`httpOnly`, `SameSite=Lax`). Kirim
-`credentials: 'same-origin'` bila memanggil dari JS. CSRF dijaga dengan
-pemeriksaan origin untuk mutation.
+Autentikasi memakai bearer token per tab: kirim `Authorization: Bearer <token>`
+dan simpan token browser di `sessionStorage`. CSRF dijaga dengan pemeriksaan
+origin untuk mutation.
 
 ## Publik
 

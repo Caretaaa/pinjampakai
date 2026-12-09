@@ -4,10 +4,10 @@ import { catalogApi } from '../core/api.js';
 import { pageHead, alert, badge, emptyState } from '../components/ui.js';
 import { distanceLabel, timeAgo } from '../core/format.js';
 
-function card(title, tag, sub, body) {
+function card(title, tag, sub, body, id) {
   return el(
     'section',
-    { class: 'pp-ds-card' },
+    { class: 'pp-ds-card', id },
     el(
       'div',
       { class: 'pp-ds-card__head' },
@@ -174,11 +174,15 @@ export async function render() {
     el(
       'div',
       { class: 'pp-stack' },
+      el('nav', { class: 'pp-ds-shortcuts', 'aria-label': 'Struktur yang ingin dilihat' },
+        el('button', { class: 'pp-btn pp-btn--secondary pp-btn--sm', type: 'button', text: `Linked List · ${data.linked_list.size} barang`, onclick: () => document.getElementById('struktur-linked-list')?.scrollIntoView({ behavior: 'smooth' }) }),
+        el('button', { class: 'pp-btn pp-btn--secondary pp-btn--sm', type: 'button', text: `Stack · ${data.stack.size} aksi`, onclick: () => document.getElementById('struktur-stack')?.scrollIntoView({ behavior: 'smooth' }) }),
+      ),
+      card('Linked list ketersediaan', 'singly linked list', `${data.linked_list.size} barang tersedia`, linkedList(data.linked_list), 'struktur-linked-list'),
+      card('Tumpukan undo', 'LIFO stack', `${data.stack.size} aksi dapat dibatalkan`, stackView(data.stack), 'struktur-stack'),
       card('Pohon kategori', 'tree', `${data.tree.total_nodes} node`, el('div', { class: 'pp-tree' }, (data.tree.roots || []).map((node) => treeNode(node)))),
-      card('Linked list ketersediaan', 'singly linked list', `${data.linked_list.size} barang tersedia`, linkedList(data.linked_list)),
       card('Antrean FIFO', 'queue', `${data.queues.waiting_total} entri aktif`, queueGroups(data.queues)),
       card('Graph blok & jarak', 'weighted graph', 'Dijkstra + BFS', graphView(data.graph)),
-      card('Tumpukan undo', 'LIFO stack', `${data.stack.size} aksi dapat dibatalkan`, stackView(data.stack)),
       card('Rekursi kategori', 'recursion', 'Aggregasi barang per kategori akar', recursionView(data.recursion)),
     ),
   );

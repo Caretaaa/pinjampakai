@@ -1,6 +1,14 @@
-import { authApi } from './api.js';
+import { authApi, meApi } from './api.js';
 
 const BLOCK_KEY = 'pp_block_id';
+
+function storedBlock() {
+  try { return sessionStorage.getItem(BLOCK_KEY); } catch { return null; }
+}
+
+function saveBlock(id) {
+  try { sessionStorage.setItem(BLOCK_KEY, id); } catch { /* pilihan hanya untuk tab ini */ }
+}
 
 const state = {
   ready: false,
@@ -10,7 +18,7 @@ const state = {
   categories: [],
   community: null,
   unread: 0,
-  selectedBlockId: localStorage.getItem(BLOCK_KEY) || null,
+  selectedBlockId: storedBlock(),
 };
 
 const listeners = new Set();
@@ -77,8 +85,8 @@ export function setUnread(count) {
 export async function refreshUnread() {
   if (!state.user) return;
   try {
-    const data = await authApi.me();
-    setUnread(data?.unread_notifications || 0);
+    const data = await meApi.unreadCount();
+    setUnread(data?.unread || 0);
   } catch {
     /* diamkan — badge notifikasi tidak kritis */
   }
@@ -109,7 +117,7 @@ function syncSelectedBlock() {
   const exists = state.blocks.some((block) => block.id === state.selectedBlockId);
   if (!exists) {
     state.selectedBlockId = state.user?.block_id || state.blocks[0]?.id || null;
-    if (state.selectedBlockId) localStorage.setItem(BLOCK_KEY, state.selectedBlockId);
+    if (state.selectedBlockId) saveBlock(state.selectedBlockId);
   }
 }
 
@@ -124,7 +132,7 @@ export function selectedBlockId() {
 export function setSelectedBlock(id) {
   if (!id) return;
   state.selectedBlockId = id;
-  localStorage.setItem(BLOCK_KEY, id);
+  saveBlock(id);
   emit('block');
 }
 

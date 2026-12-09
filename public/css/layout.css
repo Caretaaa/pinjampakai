@@ -186,7 +186,7 @@
 }
 
 /* Notification bell button ------------------------------------------------ */
-.pp-notif {
+.pp-notif-trigger {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -197,8 +197,8 @@
   color: var(--pp-ink-soft);
   transition: background var(--pp-transition), color var(--pp-transition);
 }
-.pp-notif:hover { background: var(--pp-sage-100); color: var(--pp-emerald-700); }
-.pp-notif svg { width: 21px; height: 21px; }
+.pp-notif-trigger:hover { background: var(--pp-sage-100); color: var(--pp-emerald-700); }
+.pp-notif-trigger svg { width: 21px; height: 21px; }
 
 .pp-notif__dot {
   position: absolute;

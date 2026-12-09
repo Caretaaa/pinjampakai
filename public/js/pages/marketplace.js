@@ -147,7 +147,7 @@ function hero({ community, categories, block }) {
         el('p', {
           class: 'pp-hero__sub',
           text:
-            'Perpustakaan barang warga untuk bor, tenda, projector, dan perkakas yang jarang dipakai. Hemat uang, hemat ruang, kurangi limbah.',
+            'Barang yang jarang dipakai di rumah—alat dapur, furnitur, perlengkapan bayi, tenda, hingga perkakas—bisa dipakai lagi oleh tetangga.',
         }),
         el('div', { class: 'pp-hero__search' }, form),
         chips,
@@ -516,6 +516,47 @@ function field(label, control) {
   return el('label', { class: 'pp-field' }, el('span', { class: 'pp-label', text: label }), control);
 }
 
+function setupHomeParallax(root) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
+
+  const heroBg = root.querySelector('.pp-hero__bg');
+  const images = [...root.querySelectorAll('.pp-item-card__media img')];
+  let frame = null;
+
+  const update = () => {
+    frame = null;
+    if (heroBg) {
+      const top = heroBg.parentElement.getBoundingClientRect().top;
+      const offset = Math.max(-36, Math.min(36, -top * 0.16));
+      heroBg.style.setProperty('--pp-parallax-y', `${offset.toFixed(1)}px`);
+    }
+
+    for (const image of images) {
+      const bounds = image.parentElement.getBoundingClientRect();
+      if (bounds.bottom < 0 || bounds.top > window.innerHeight) continue;
+      const distance = window.innerHeight / 2 - (bounds.top + bounds.height / 2);
+      const offset = Math.max(-4, Math.min(4, distance * 0.025));
+      image.style.setProperty('--pp-parallax-y', `${offset.toFixed(1)}px`);
+    }
+  };
+
+  const scheduleUpdate = () => {
+    if (frame === null) frame = window.requestAnimationFrame(update);
+  };
+
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate, { passive: true });
+  scheduleUpdate();
+
+  return () => {
+    window.removeEventListener('scroll', scheduleUpdate);
+    window.removeEventListener('resize', scheduleUpdate);
+    if (frame !== null) window.cancelAnimationFrame(frame);
+    heroBg?.style.removeProperty('--pp-parallax-y');
+    for (const image of images) image.style.removeProperty('--pp-parallax-y');
+  };
+}
+
 /* ------------------------------------------------------------------ entry */
 
 export async function render(ctx) {
@@ -586,7 +627,7 @@ export async function render(ctx) {
         { class: 'container page' },
         emptyState({
           title: 'Belum ada barang di komunitas ini',
-          body: 'Jadilah yang pertama memasang barang. Bor, tenda, atau perkakas yang jarang dipakai bisa sangat membantu tetangga.',
+          body: 'Jadilah yang pertama memasang barang. Peralatan rumah, furnitur, perlengkapan bayi, atau barang acara yang jarang dipakai bisa berguna bagi tetangga.',
           actions: [el('a', { class: 'pp-btn pp-btn--primary', href: '#/pasang-barang', text: 'Pasang barang pertama' })],
         }),
       ),
@@ -596,8 +637,10 @@ export async function render(ctx) {
   wrap.appendChild(sections);
   wrap.appendChild(ctaBand());
 
+  const cleanup = setupHomeParallax(wrap);
   return {
     node: wrap,
     title: 'Jelajah barang warga',
+    cleanup,
   };
 }

@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { AppError } from '../utils/errors.js';
 import { newId } from '../utils/ids.js';
 import { nowISO } from '../utils/dates.js';
+import { notify } from './notifications.js';
 
 const CHECKOUT_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
@@ -116,7 +117,24 @@ async function saveProviderStatus(payment, payload) {
       payment.id,
     ],
   );
-  return rows[0] || null;
+  const updated = rows[0] || null;
+  if (updated && isPaid(updated.status)) {
+    const ready = await query(
+      `UPDATE borrow_requests SET handover_status = 'ready_for_pickup', handover_ready_at = $1
+       WHERE id = $2 AND handover_status <> 'ready_for_pickup'
+       RETURNING id, item_id, borrower_id, owner_id`,
+      [updated.paid_at || nowISO(), updated.request_id],
+    );
+    if (ready[0]) {
+      const item = await one('SELECT name FROM items WHERE id = $1', [ready[0].item_id]);
+      const body = `Pembayaran diterima. ${item?.name || 'Barang'} siap diambil; alamat dan Google Maps tersedia di halaman pesanan.`;
+      await Promise.all([
+        notify({ userId: ready[0].borrower_id, type: 'approval', title: 'Pembayaran berhasil · siap diambil', body, link: '#/permintaan-saya' }),
+        notify({ userId: ready[0].owner_id, type: 'approval', title: 'Pesanan siap diserahterimakan', body: `${item?.name || 'Barang'} siap diambil oleh penyewa.`, link: '#/dashboard?panel=pinjaman' }),
+      ]);
+    }
+  }
+  return updated;
 }
 
 async function createSnapCheckout({ payment, itemName, borrower, finishUrl }) {

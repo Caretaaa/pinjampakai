@@ -1,15 +1,11 @@
-import { config } from '../config.js';
-import { parseCookies } from '../utils/cookies.js';
 import { AppError } from '../utils/errors.js';
 import { findUserById, verifyToken } from '../services/auth.js';
 
-/** Melampirkan req.user bila cookie JWT valid. Tidak mewajibkan login. */
+/** Melampirkan req.user bila bearer JWT valid. Tidak mewajibkan login. */
 export async function attachUser(req, _res, next) {
   try {
-    const cookies = parseCookies(req.headers.cookie || '');
-    let token = cookies[config.cookieName];
     const header = req.headers.authorization || '';
-    if (!token && header.startsWith('Bearer ')) token = header.slice(7).trim();
+    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     if (token) {
       try {
         const payload = verifyToken(token);

@@ -25,7 +25,7 @@ export async function listNotifications(userId, { limit = 30 } = {}) {
   const safeLimit = Math.min(Math.max(Number(limit) || 30, 1), 100);
   return query(
     `SELECT * FROM notifications WHERE user_id = $1
-     ORDER BY is_read ASC, created_at DESC LIMIT $2`,
+     ORDER BY created_at DESC LIMIT $2`,
     [userId, safeLimit],
   );
 }

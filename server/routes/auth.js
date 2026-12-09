@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { config } from '../config.js';
 import { asyncHandler } from '../utils/errors.js';
-import { setAuthCookie, clearAuthCookie } from '../utils/cookies.js';
+import { clearAuthCookie } from '../utils/cookies.js';
 import { privateView } from '../utils/views.js';
 import { authRateLimit } from '../middleware/security.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -21,9 +21,10 @@ import { query } from '../db/index.js';
 const router = Router();
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
-function sessionPayload(user) {
+function sessionPayload(user, token) {
   return {
     user: privateView(user),
+    token,
     expires_in: COOKIE_MAX_AGE,
   };
 }
@@ -33,12 +34,7 @@ router.post(
   authRateLimit({ max: 20 }),
   asyncHandler(async (req, res) => {
     const { user, token } = await register(req.body || {});
-    setAuthCookie(res, token, {
-      maxAgeMs: COOKIE_MAX_AGE,
-      isProduction: config.isProduction,
-      name: config.cookieName,
-    });
-    res.status(201).json(sessionPayload(await findUserById(user.id)));
+    res.status(201).json(sessionPayload(await findUserById(user.id), token));
   }),
 );
 
@@ -47,12 +43,7 @@ router.post(
   authRateLimit({ max: 30 }),
   asyncHandler(async (req, res) => {
     const { user, token } = await login(req.body || {});
-    setAuthCookie(res, token, {
-      maxAgeMs: COOKIE_MAX_AGE,
-      isProduction: config.isProduction,
-      name: config.cookieName,
-    });
-    res.json(sessionPayload(user));
+    res.json(sessionPayload(user, token));
   }),
 );
 
@@ -73,6 +64,7 @@ router.post(
 );
 
 router.post('/logout', (req, res) => {
+  // Hapus cookie lama; sesi aktif sekarang disimpan per tab di sessionStorage.
   clearAuthCookie(res, {
     name: config.cookieName,
     isProduction: config.isProduction,

@@ -65,15 +65,40 @@ function requestRow(request, actions) {
 }
 
 async function approve(request) {
+  if (!request.item?.pickup_location_configured) {
+    const modal = openModal({
+      title: 'Lokasi barang belum lengkap',
+      body: el('p', {
+        class: 'pp-small pp-muted',
+        text: `Tambahkan alamat pengambilan dan tautan Google Maps untuk “${request.item?.name || 'barang ini'}” terlebih dahulu. Setelah itu, persetujuan bisa diproses dan lokasi dapat dibagikan kepada penyewa pada tahap yang tepat.`,
+      }),
+      footer: [
+        el('button', {
+          class: 'pp-btn pp-btn--ghost',
+          type: 'button',
+          text: 'Nanti',
+          onclick: () => modal.close(),
+        }),
+        el('a', {
+          class: 'pp-btn pp-btn--primary',
+          href: `#/barang/${encodeURIComponent(request.item.id)}/ubah`,
+          text: 'Lengkapi lokasi barang',
+          onclick: () => modal.close(),
+        }),
+      ],
+    });
+    return;
+  }
+  const hasFee = Number(request.item?.fee || 0) > 0;
   const ok = await confirmDialog({
     title: 'Setujui permintaan ini?',
-    body: `${request.borrower?.name} akan meminjam "${request.item?.name}" pada ${dateRange(request.start_date, request.end_date)}. Pinjaman aktif langsung dibuat dan barang tidak bisa disetujui untuk orang lain.`,
-    confirmLabel: 'Setujui pinjaman',
+    body: `${request.borrower?.name} akan meminjam "${request.item?.name}" pada ${dateRange(request.start_date, request.end_date)}. ${hasFee ? 'Penyewa akan diarahkan ke pembayaran Midtrans; lokasi dibuka setelah pembayaran.' : 'Pesanan langsung siap diambil dan titik temu dibagikan.'}`,
+    confirmLabel: 'Ya, setujui dan proses',
   });
   if (!ok) return;
   try {
     await requestApi.approve(request.id);
-    toast({ title: 'Permintaan disetujui', body: 'Pinjaman aktif dibuat. Jangan lupa serahkan barangnya.', tone: 'success' });
+    toast({ title: 'Permintaan disetujui', body: hasFee ? 'Penyewa diarahkan ke pembayaran. Titik temu akan terbuka setelah pembayaran berhasil.' : 'Pesanan siap diambil. Titik temu sudah tersedia untuk penyewa.', tone: 'success' });
     reload('masuk');
   } catch (error) {
     toastError(error);
@@ -537,6 +562,7 @@ export async function render(ctx) {
         { href: '/dashboard', label: 'Ringkasan', icon: 'dashboard' },
         { href: '/barang-saya', label: 'Barang saya', icon: 'box', count: data.summary.stats.items_owned },
         { href: '/permintaan-saya', label: 'Permintaan saya', icon: 'inbox', count: data.summary.stats.my_pending },
+        { href: '/inbox', label: 'Inbox', icon: 'mail' },
         { href: '/antrean', label: 'Antrean', icon: 'clock', count: data.summary.stats.my_queue },
         { href: '/riwayat', label: 'Riwayat', icon: 'history' },
       ],

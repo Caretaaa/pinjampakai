@@ -54,6 +54,7 @@ const PATHS = {
   list: ['path|M8 6h13M8 12h13M8 18h13', 'path|M3.5 6h.01M3.5 12h.01M3.5 18h.01'],
   send: ['path|M21 3 10.5 13.5', 'path|M21 3 14 21l-3.5-7.5L3 10Z'],
   phone: ['path|M6.5 3h3l1.5 5-2 1.5a12 12 0 0 0 5.5 5.5L16 13l5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.2 2 2 0 0 1 6.5 3Z'],
+  whatsapp: ['path|M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20l.9-4.7a8.5 8.5 0 1 1 16.6-3.6Z', 'path|M8.1 7.9c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.4 0 .6.4.7 1 1.3 1.7 1.7.2.1.4.1.6-.1l.6-.7c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5 0 .3-.1.8-.5 1.1-.4.4-1 .6-1.6.5-1-.2-2.4-.9-3.7-2.1-1.1-1.1-1.9-2.5-2-3.5-.1-.7.1-1.2.4-1.5Z'],
   lock: ['rect|4|10|16|11|2', 'path|M8 10V7a4 4 0 0 1 8 0v3'],
   mail: ['rect|3|5|18|14|2', 'path|m3.5 6.5 8.5 6 8.5-6'],
   eye: ['path|M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z', 'circle|12|12|2.8'],
@@ -108,7 +109,8 @@ export function categoryIcon(name) {
     leaf: 'leaf', mower: 'leaf', hose: 'refresh', plug: 'plug', projector: 'box',
     camera: 'camera', speaker: 'plug', tent: 'tent', stove: 'plug', chair: 'box',
     home: 'home', vacuum: 'box', broom: 'tool', ball: 'compass', bike: 'bike',
-    dumbbell: 'package', party: 'sparkles', box: 'box',
+    dumbbell: 'package', party: 'sparkles', box: 'box', utensils: 'plug',
+    baby: 'user', book: 'list',
   };
   return icon(aliases[name] || 'box');
 }

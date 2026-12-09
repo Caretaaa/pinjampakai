@@ -12,15 +12,19 @@ import * as validate from '../utils/validate.js';
 import { parsePhotos, publicUser } from './mappers.js';
 import { notify } from './notifications.js';
 import { recordAudit, pushAction } from './audit.js';
+import { toWhatsAppUrl } from '../utils/whatsapp.js';
 
 const REQUEST_SELECT = `
   SELECT r.*,
          i.name AS item_name, i.photos AS item_photos, i.deposit AS item_deposit, i.fee AS item_fee,
+         i.pickup_address AS item_pickup_address, i.maps_url AS item_maps_url,
+         i.whatsapp_enabled AS item_whatsapp_enabled,
          i.max_days AS item_max_days, ib.name AS item_block_name,
          bu.name AS borrower_name, bu.avatar_url AS borrower_avatar,
          bu.rating AS borrower_rating, bu.review_count AS borrower_reviews,
          bb.name AS borrower_block,
          ou.name AS owner_name, ou.avatar_url AS owner_avatar,
+         ou.phone AS owner_phone,
          ou.rating AS owner_rating, ou.review_count AS owner_reviews,
          ob.name AS owner_block,
          q.id AS queue_id, q.position AS queue_position, q.status AS queue_status,
@@ -43,7 +47,7 @@ const REQUEST_SELECT = `
     WHERE p2.request_id = r.id ORDER BY p2.created_at DESC LIMIT 1
   )`;
 
-function mapRequest(row) {
+function mapRequest(row, includePickupLocation = false) {
   if (!row) return null;
   return {
     id: row.id,
@@ -55,6 +59,14 @@ function mapRequest(row) {
     requested_at: row.requested_at,
     decided_at: row.decided_at,
     ready_at: row.ready_at,
+    handover_status: row.handover_status,
+    pickup_location: includePickupLocation
+      && row.status === 'approved'
+      && row.handover_status === 'ready_for_pickup'
+      && (Number(row.item_fee || 0) <= 0 || ['settlement', 'capture'].includes(row.payment_status))
+      && row.item_pickup_address && row.item_maps_url
+      ? { address: row.item_pickup_address, maps_url: row.item_maps_url }
+      : null,
     item: {
       id: row.item_id,
       name: row.item_name,
@@ -62,6 +74,14 @@ function mapRequest(row) {
       deposit: Number(row.item_deposit || 0),
       fee: Number(row.item_fee || 0),
       max_days: Number(row.item_max_days || 0),
+      pickup_location_configured: Boolean(row.item_pickup_address && row.item_maps_url),
+      whatsapp_url: includePickupLocation
+        && row.status === 'approved'
+        && row.handover_status === 'ready_for_pickup'
+        && (Number(row.item_fee || 0) <= 0 || ['settlement', 'capture'].includes(row.payment_status))
+        && row.item_whatsapp_enabled
+        ? toWhatsAppUrl(row.owner_phone, `Halo ${row.owner_name}, saya ${row.borrower_name}. Pembayaran sewa ${row.item_name} berhasil. Mari atur waktu pengambilan barang.`)
+        : null,
       block_name: row.item_block_name || null,
     },
     payment: row.payment_ref
@@ -294,7 +314,7 @@ export async function createRequest(borrower, itemId, payload = {}) {
         type: 'request',
         title: `Permintaan baru: ${item.name}`,
         body: `${borrower.name} mengajukan peminjaman ${duration} hari.`,
-        link: '#/dashboard?panel=incoming',
+        link: '#/dashboard?panel=masuk',
       },
       tx,
     );
@@ -347,6 +367,9 @@ export async function approveRequest(actor, requestId) {
 
     const item = await tx.one('SELECT * FROM items WHERE id = $1', [request.item_id]);
     if (!item) throw AppError.notFound('Barang tidak ditemukan.');
+    if (!item.pickup_address || !item.maps_url) {
+      throw AppError.conflict('Lengkapi alamat dan tautan Google Maps pada barang sebelum menyetujui pesanan.');
+    }
     if (item.availability !== 'available') {
       throw AppError.conflict(
         'Barang sedang dipinjam. Konfirmasi pengembalian atau peminjam berikutnya terlebih dahulu.',
@@ -390,8 +413,10 @@ export async function approveRequest(actor, requestId) {
       [request.item_id],
     );
     await tx.query(
-      `UPDATE borrow_requests SET status = 'approved', decided_at = $1, loan_id = $2 WHERE id = $3`,
-      [createdAt, loanId, request.id],
+      `UPDATE borrow_requests SET status = 'approved', decided_at = $1, loan_id = $2,
+         handover_status = $3, handover_ready_at = $4 WHERE id = $5`,
+      [createdAt, loanId, Number(item.fee) > 0 ? 'awaiting_payment' : 'ready_for_pickup',
+        Number(item.fee) > 0 ? null : createdAt, request.id],
     );
 
     await notify(
@@ -399,8 +424,12 @@ export async function approveRequest(actor, requestId) {
         userId: request.borrower_id,
         type: 'approval',
         title: `Peminjaman disetujui: ${item.name}`,
-        body: `Silakan ambil barang di ${item.block_id ? 'blok pemilik' : 'lokasi pemilik'} pada ${request.start_date}.`,
-        link: '#/riwayat',
+        body: item.fee > 0
+          ? 'Permintaanmu disetujui. Halaman pesanan akan membuka pembayaran Midtrans secara otomatis.'
+          : 'Permintaan disetujui. Pesanan siap diambil; alamat dan peta tersedia di halaman pesanan.',
+        link: item.fee > 0
+          ? `#/permintaan-saya?pay_request_id=${encodeURIComponent(request.id)}`
+          : '#/permintaan-saya',
       },
       tx,
     );
@@ -499,7 +528,7 @@ export async function cancelRequest(actor, requestId) {
         type: 'info',
         title: `Permintaan dibatalkan: ${item?.name || 'barang'}`,
         body: `${actor.name} membatalkan permintaannya.`,
-        link: '#/dashboard?panel=incoming',
+        link: '#/dashboard?panel=masuk',
       },
       tx,
     );
@@ -558,7 +587,7 @@ export async function returnLoan(actor, loanId) {
           lateDays > 0
             ? `Dikembalikan terlambat ${lateDays} hari.`
             : 'Barang sudah kembali. Terima kasih sudah berbagi.',
-        link: '#/dashboard?panel=owner',
+        link: '#/dashboard?panel=pinjaman',
       },
       tx,
     );
@@ -607,6 +636,9 @@ export async function confirmNext(actor, requestId) {
       throw AppError.conflict('Peminjam ini belum siap menerima barang.');
     }
     const item = await tx.one('SELECT * FROM items WHERE id = $1', [request.item_id]);
+    if (!item?.pickup_address || !item?.maps_url) {
+      throw AppError.conflict('Lengkapi alamat dan tautan Google Maps pada barang sebelum mengonfirmasi antrean.');
+    }
     const active = await findActiveLoan(tx, request.item_id);
     if (active) throw AppError.conflict('Barang masih dipinjam.');
 
@@ -637,8 +669,10 @@ export async function confirmNext(actor, requestId) {
       request.item_id,
     ]);
     await tx.query(
-      `UPDATE borrow_requests SET status = 'approved', decided_at = $1, loan_id = $2, ready_at = NULL WHERE id = $3`,
-      [createdAt, loanId, request.id],
+      `UPDATE borrow_requests SET status = 'approved', decided_at = $1, loan_id = $2, ready_at = NULL,
+         handover_status = $3, handover_ready_at = $4 WHERE id = $5`,
+      [createdAt, loanId, Number(item.fee) > 0 ? 'awaiting_payment' : 'ready_for_pickup',
+        Number(item.fee) > 0 ? null : createdAt, request.id],
     );
     await tx.query(`UPDATE queue_entries SET status = 'converted' WHERE id = $1`, [entry.id]);
     await syncQueue(tx, request.item_id);
@@ -648,8 +682,12 @@ export async function confirmNext(actor, requestId) {
         userId: request.borrower_id,
         type: 'approval',
         title: `Siap dipinjam: ${item?.name || ''}`,
-        body: 'Pemilik sudah mengonfirmasi serah terima. Silakan ambil barang sesuai kesepakatan.',
-        link: '#/riwayat',
+        body: Number(item.fee) > 0
+          ? 'Giliranmu disetujui. Halaman pesanan akan membuka pembayaran Midtrans secara otomatis.'
+          : 'Giliranmu disetujui dan siap diambil. Alamat dan peta tersedia di halaman pesanan.',
+        link: Number(item.fee) > 0
+          ? `#/permintaan-saya?pay_request_id=${encodeURIComponent(request.id)}`
+          : '#/permintaan-saya',
       },
       tx,
     );
@@ -674,7 +712,7 @@ export async function listMyRequests(userId) {
      ORDER BY CASE r.status WHEN 'ready' THEN 0 WHEN 'pending' THEN 1 WHEN 'queued' THEN 2
               WHEN 'approved' THEN 3 ELSE 4 END, r.requested_at DESC`,
     [userId],
-  ).then((rows) => rows.map(mapRequest));
+  ).then((rows) => rows.map((row) => mapRequest(row, true)));
 }
 
 export async function listIncomingRequests(userId) {

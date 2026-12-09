@@ -2,7 +2,7 @@ import { $, mount } from './core/dom.js';
 import { createRouter } from './core/router.js';
 import { initTheme } from './core/theme.js';
 import { catalogApi } from './core/api.js';
-import { loadSession, setCategories, subscribe, isAuthed, isAdmin, getState } from './core/store.js';
+import { loadSession, setCategories, subscribe, isAuthed, isAdmin, getState, refreshUnread } from './core/store.js';
 import { icon } from './core/icons.js';
 import { renderTopnav, renderDrawer, renderTabbar, renderFooter, wireChrome } from './components/nav.js';
 import { mountMarketSidebar, updateMarketSidebar } from './components/marketSidebar.js';
@@ -20,6 +20,7 @@ const routes = [
   { path: '/dashboard', page: () => import('./pages/dashboard.js'), title: 'Dashboard', guard: 'auth' },
   { path: '/barang-saya', page: () => import('./pages/myItems.js'), title: 'Barang saya', guard: 'auth' },
   { path: '/permintaan-saya', page: () => import('./pages/myRequests.js'), title: 'Permintaan saya', guard: 'auth' },
+  { path: '/inbox', page: () => import('./pages/inbox.js'), title: 'Inbox', guard: 'auth' },
   { path: '/antrean', page: () => import('./pages/queue.js'), title: 'Antrean', guard: 'auth' },
   { path: '/riwayat', page: () => import('./pages/history.js'), title: 'Riwayat', guard: 'auth' },
   { path: '/bantuan', page: () => import('./pages/help.js'), title: 'Bantuan' },
@@ -102,7 +103,7 @@ const router = createRouter({
 });
 
 const BARE_PATHS = ['/masuk', '/daftar'];
-const DASH_PATHS = ['/dashboard', '/admin', '/barang-saya', '/permintaan-saya'];
+const DASH_PATHS = ['/dashboard', '/admin', '/barang-saya', '/permintaan-saya', '/inbox'];
 
 function markBare(path) {
   const bare = BARE_PATHS.includes(path);
@@ -122,7 +123,7 @@ subscribe((state, reason) => {
   } else if (reason === 'categories') {
     updateMarketSidebar();
   } else if (reason === 'unread') {
-    const button = chrome.querySelector('.pp-notif');
+    const button = chrome.querySelector('.pp-notif-trigger');
     if (!button) return;
     const old = button.querySelector('.pp-notif__count');
     if (state.unread > 0) {
@@ -152,6 +153,10 @@ async function boot() {
   }
   refreshChrome();
   router.start();
+  window.setInterval(refreshUnread, 20_000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshUnread();
+  });
   markBare(location.hash.replace(/^#/, '').split('?')[0] || '/');
   // Kategori untuk sidebar dimuat di latar belakang; tidak memblokir render.
   catalogApi

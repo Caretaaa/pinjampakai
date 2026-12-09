@@ -8,8 +8,9 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "seed": "node scripts/seed.js --reset",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.js",
     "test:api": "node scripts/api-test.js",
+    "test:golden": "node scripts/golden-master.js",
     "test:ui": "node scripts/ui-check.mjs && node scripts/ui-check-admin.mjs && node scripts/ui-check-upload.mjs"
   },
   "engines": {

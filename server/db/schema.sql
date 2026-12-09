@@ -55,6 +55,9 @@ CREATE TABLE IF NOT EXISTS items (
   description       TEXT NOT NULL DEFAULT '',
   condition         TEXT NOT NULL CHECK (condition IN ('Baru', 'Sangat Baik', 'Baik', 'Perlu Perhatian')),
   block_id          TEXT NOT NULL REFERENCES blocks(id),
+  pickup_address    TEXT,
+  maps_url          TEXT,
+  whatsapp_enabled  BOOLEAN NOT NULL DEFAULT FALSE,
   availability      TEXT NOT NULL DEFAULT 'available' CHECK (availability IN ('available', 'borrowed', 'inactive')),
   max_days          INTEGER NOT NULL DEFAULT 7 CHECK (max_days BETWEEN 1 AND 30),
   rules             TEXT DEFAULT '',
@@ -67,6 +70,9 @@ CREATE TABLE IF NOT EXISTS items (
   view_count        INTEGER NOT NULL DEFAULT 0,
   created_at        TEXT NOT NULL
 );
+ALTER TABLE items ADD COLUMN IF NOT EXISTS pickup_address TEXT;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS maps_url TEXT;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS whatsapp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id);
 CREATE INDEX IF NOT EXISTS idx_items_owner ON items(owner_id);
 CREATE INDEX IF NOT EXISTS idx_items_block ON items(block_id);
@@ -86,8 +92,14 @@ CREATE TABLE IF NOT EXISTS borrow_requests (
   requested_at     TEXT NOT NULL,
   decided_at       TEXT,
   ready_at         TEXT,
+  handover_status  TEXT NOT NULL DEFAULT 'pending'
+                   CHECK (handover_status IN ('pending', 'awaiting_payment', 'ready_for_pickup')),
+  handover_ready_at TEXT,
   loan_id          TEXT
 );
+ALTER TABLE borrow_requests ADD COLUMN IF NOT EXISTS handover_status TEXT NOT NULL DEFAULT 'pending'
+  CHECK (handover_status IN ('pending', 'awaiting_payment', 'ready_for_pickup'));
+ALTER TABLE borrow_requests ADD COLUMN IF NOT EXISTS handover_ready_at TEXT;
 CREATE INDEX IF NOT EXISTS idx_requests_item ON borrow_requests(item_id, status);
 CREATE INDEX IF NOT EXISTS idx_requests_borrower ON borrow_requests(borrower_id);
 CREATE INDEX IF NOT EXISTS idx_requests_owner ON borrow_requests(owner_id);
@@ -158,6 +170,12 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
 
+-- Pulihkan tujuan notifikasi lama ke panel dashboard yang benar.
+UPDATE notifications SET link = REPLACE(link, 'panel=incoming', 'panel=masuk')
+WHERE link LIKE '%panel=incoming%';
+UPDATE notifications SET link = REPLACE(link, 'panel=owner', 'panel=pinjaman')
+WHERE link LIKE '%panel=owner%';
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id          TEXT PRIMARY KEY,
   actor_id    TEXT,
@@ -193,6 +211,17 @@ CREATE TABLE IF NOT EXISTS contact_requests (
   decided_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS inbox_messages (
+  id         TEXT PRIMARY KEY,
+  request_id TEXT NOT NULL REFERENCES borrow_requests(id) ON DELETE CASCADE,
+  sender_id  TEXT NOT NULL REFERENCES users(id),
+  body       TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  read_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_inbox_messages_request ON inbox_messages(request_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_inbox_messages_unread ON inbox_messages(request_id, sender_id, read_at);
+
 CREATE TABLE IF NOT EXISTS reports (
   id          TEXT PRIMARY KEY,
   reporter_id TEXT NOT NULL REFERENCES users(id),
@@ -220,3 +249,22 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id);
+
+-- Isi status serah-terima untuk pesanan yang sudah disetujui sebelum kolom ini ada.
+UPDATE borrow_requests AS r
+SET handover_status = CASE
+      WHEN COALESCE(i.fee, 0) = 0 OR EXISTS (
+        SELECT 1 FROM payment_transactions p
+        WHERE p.request_id = r.id AND p.status IN ('settlement', 'capture')
+      ) THEN 'ready_for_pickup'
+      ELSE 'awaiting_payment'
+    END,
+    handover_ready_at = CASE
+      WHEN COALESCE(i.fee, 0) = 0 OR EXISTS (
+        SELECT 1 FROM payment_transactions p
+        WHERE p.request_id = r.id AND p.status IN ('settlement', 'capture')
+      ) THEN COALESCE(r.decided_at, r.requested_at)
+      ELSE NULL
+    END
+FROM items i
+WHERE r.item_id = i.id AND r.status = 'approved' AND r.handover_status = 'pending';

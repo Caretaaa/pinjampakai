@@ -8,6 +8,7 @@ import { loadCategoryData, resolveCategory, assertBlock, validateCategoryLeaf } 
 import { buildBlockGraph, distanceMap } from './neighborhood.js';
 import { recordAudit, pushAction } from './audit.js';
 import { notify } from './notifications.js';
+import { toWhatsAppUrl } from '../utils/whatsapp.js';
 
 const ITEM_SELECT = `
   SELECT i.*, u.name AS owner_name, u.avatar_url AS owner_avatar,
@@ -31,6 +32,13 @@ function decorate(row, { tree, distances, viewer }) {
   const path = tree.getPath(row.category_id).map((node) => node.name);
   return {
     ...item,
+    ...(viewer && (viewer.id === row.owner_id || viewer.role === 'admin')
+      ? {
+          pickup_address: row.pickup_address || '',
+          maps_url: row.maps_url || '',
+          whatsapp_enabled: Boolean(row.whatsapp_enabled),
+        }
+      : {}),
     category: {
       ...item.category,
       path,
@@ -314,6 +322,29 @@ function validateItemFields(payload, { partial = false, current = {} } = {}) {
     min: 0,
     max: 5_000_000,
   });
+  const whatsappValue = pick('whatsapp_enabled', current.whatsapp_enabled ?? false);
+  if (typeof whatsappValue !== 'boolean') {
+    throw AppError.validation('Pilihan WhatsApp tidak valid.', { field: 'whatsapp_enabled' });
+  }
+  const pickupAddress = payload.pickup_address !== undefined || !partial
+    ? validate.text(payload.pickup_address, 'Alamat pengambilan', { min: 8, max: 300 })
+    : current.pickup_address || null;
+  const mapsValue = payload.maps_url !== undefined || !partial
+    ? validate.text(payload.maps_url, 'Tautan Google Maps', { min: 1, max: 500 })
+    : current.maps_url || null;
+  let mapsUrl = mapsValue;
+  if (mapsUrl) {
+    try {
+      const url = new URL(mapsUrl);
+      const host = url.hostname.toLowerCase();
+      const googleMaps = host === 'maps.google.com'
+        || host === 'maps.app.goo.gl'
+        || (['google.com', 'www.google.com'].includes(host) && url.pathname.startsWith('/maps'));
+      if (url.protocol !== 'https:' || !googleMaps) throw new Error('invalid map url');
+    } catch {
+      throw AppError.validation('Gunakan tautan Google Maps yang diawali https://.', { field: 'maps_url' });
+    }
+  }
 
   let photos = current.photos ? parsePhotos(current.photos) : [];
   if (payload.photos !== undefined) {
@@ -323,11 +354,15 @@ function validateItemFields(payload, { partial = false, current = {} } = {}) {
     photos = payload.photos.map((value) => validate.photoUrl(value));
   }
 
-  return { name, description, categoryId, condition, blockId, maxDays, rules, deposit, fee, photos };
+  return { name, description, categoryId, condition, blockId, maxDays, rules, deposit, fee, pickupAddress, mapsUrl, photos, whatsappEnabled: whatsappValue };
 }
 
 export async function createItem(owner, payload = {}) {
   const fields = validateItemFields(payload);
+  if (fields.whatsappEnabled) {
+    const profile = await one('SELECT phone FROM users WHERE id = $1', [owner.id]);
+    if (!toWhatsAppUrl(profile?.phone, 'Halo')) throw AppError.validation('Tambahkan nomor WhatsApp aktif di profil sebelum mengaktifkan tombol WhatsApp.', { field: 'whatsapp_enabled' });
+  }
   await validateCategoryLeaf(fields.categoryId);
   await assertBlock(fields.blockId);
 
@@ -344,9 +379,9 @@ export async function createItem(owner, payload = {}) {
   await transaction(async (tx) => {
     await tx.query(
       `INSERT INTO items (id, owner_id, category_id, name, description, condition, block_id,
-         availability, max_days, rules, deposit, fee, photos, is_verified,
+         pickup_address, maps_url, whatsapp_enabled, availability, max_days, rules, deposit, fee, photos, is_verified,
          moderation_status, borrow_count, view_count, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,FALSE,$14,0,0,$15)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,FALSE,$17,0,0,$18)`,
       [
         id,
         owner.id,
@@ -355,6 +390,9 @@ export async function createItem(owner, payload = {}) {
         fields.description,
         fields.condition,
         fields.blockId,
+        fields.pickupAddress,
+        fields.mapsUrl,
+        fields.whatsappEnabled,
         availability,
         fields.maxDays,
         fields.rules,
@@ -416,6 +454,10 @@ export async function updateItem(id, actor, payload = {}) {
   }
 
   const fields = validateItemFields(payload, { partial: true, current });
+  if (fields.whatsappEnabled) {
+    const profile = await one('SELECT phone FROM users WHERE id = $1', [current.owner_id]);
+    if (!toWhatsAppUrl(profile?.phone, 'Halo')) throw AppError.validation('Tambahkan nomor WhatsApp aktif di profil sebelum mengaktifkan tombol WhatsApp.', { field: 'whatsapp_enabled' });
+  }
   await validateCategoryLeaf(fields.categoryId);
   await assertBlock(fields.blockId);
 
@@ -444,6 +486,9 @@ export async function updateItem(id, actor, payload = {}) {
     category_id: current.category_id,
     condition: current.condition,
     block_id: current.block_id,
+    pickup_address: current.pickup_address,
+    maps_url: current.maps_url,
+    whatsapp_enabled: Boolean(current.whatsapp_enabled),
     max_days: current.max_days,
     rules: current.rules,
     deposit: current.deposit,
@@ -455,13 +500,17 @@ export async function updateItem(id, actor, payload = {}) {
   await transaction(async (tx) => {
     await tx.query(
       `UPDATE items SET name=$1, description=$2, category_id=$3, condition=$4, block_id=$5,
-         max_days=$6, rules=$7, deposit=$8, fee=$9, photos=$10, availability=$11 WHERE id=$12`,
+         pickup_address=$6, maps_url=$7, whatsapp_enabled=$8, max_days=$9, rules=$10, deposit=$11, fee=$12,
+         photos=$13, availability=$14 WHERE id=$15`,
       [
         fields.name,
         fields.description,
         fields.categoryId,
         fields.condition,
         fields.blockId,
+        fields.pickupAddress,
+        fields.mapsUrl,
+        fields.whatsappEnabled,
         fields.maxDays,
         fields.rules,
         fields.deposit,

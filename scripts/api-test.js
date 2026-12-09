@@ -1,60 +1,109 @@
 /**
  * Uji integrasi API PinjamPakai (end-to-end, tanpa browser).
- * Jalankan: npm run test:api
- * Memakai database PGlite terpisah di .data/test-pg dan data demo segar.
+ * Jalankan: npm run test:api (server Node terisolasi) atau BASE_URL=... npm run test:api.
+ * Mode lokal memakai database PGlite baru di direktori temp OS.
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addDaysISO, todayISO } from '../server/utils/dates.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const testDbPath = path.join(root, '.data', 'test-pg');
-await fs.rm(testDbPath, { recursive: true, force: true });
-process.env.PGLITE_PATH = testDbPath;
-process.env.JWT_SECRET = 'test-secret-pinjampakai';
-process.env.DEMO_MODE = 'true';
-// Uji memakai PGlite lokal; jangan pernah menyentuh DATABASE_URL production.
-// dotenv/config di config.js akan memuat .env lagi untuk key yang dihapus,
-// jadi set string kosong (dotenv tidak menimpa key yang sudah ada).
-process.env.DATABASE_URL = '';
-process.env.AWS_ENDPOINT_URL_S3 = '';
-process.env.AWS_ACCESS_KEY_ID = '';
-process.env.AWS_SECRET_ACCESS_KEY = '';
+const externalBase = process.env.BASE_URL?.trim().replace(/\/+$/, '');
+const goldenOutput = process.env.GOLDEN_OUTPUT?.trim();
+if (goldenOutput && !externalBase) {
+  process.env.MIDTRANS_SERVER_KEY = 'golden-test-server-key';
+  process.env.MIDTRANS_ENV = 'sandbox';
+  process.env.APP_BASE_URL = 'http://localhost:3000';
+}
+let base = externalBase;
+let server;
+let closeDb;
+let testDbPath;
+let ownsServer = false;
 
-const { initDb, closeDb } = await import('../server/db/index.js');
-await initDb({ reset: true });
-const { createApp } = await import('../server/app.js');
+if (!base) {
+  // A unique OS-temp database preserves any existing .data/test-pg directory.
+  testDbPath = await fs.mkdtemp(path.join(os.tmpdir(), 'pinjampakai-api-'));
+  process.env.PGLITE_MEMORY = 'true';
+  process.env.PGLITE_PATH = testDbPath;
+  process.env.JWT_SECRET = 'test-secret-pinjampakai';
+  process.env.DEMO_MODE = 'true';
+  // Isolated PGlite only; don't connect to values from a developer .env.
+  // dotenv/config loads .env later, so blank values keep external services out.
+  process.env.DATABASE_URL = '';
+  process.env.AWS_ENDPOINT_URL_S3 = '';
+  process.env.AWS_ACCESS_KEY_ID = '';
+  process.env.AWS_SECRET_ACCESS_KEY = '';
 
-const server = createApp().listen(0);
-await new Promise((resolve) => server.once('listening', resolve));
-const base = `http://127.0.0.1:${server.address().port}`;
+  const db = await import('../server/db/index.js');
+  closeDb = db.closeDb;
+  await db.initDb({ reset: true });
+  const { createApp } = await import('../server/app.js');
+  server = createApp().listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+  ownsServer = true;
+}
 let passed = 0;
+const recorded = [];
+const originalFetch = globalThis.fetch;
+let mockMidtransSnap = false;
+globalThis.fetch = async (input, options) => {
+  if (mockMidtransSnap && String(input).endsWith('/snap/v1/transactions')) {
+    return new Response(JSON.stringify({
+      token: 'golden-snap-token',
+      redirect_url: 'https://app.sandbox.midtrans.com/snap/v2/vtweb/golden',
+    }), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  }
+  return originalFetch(input, options);
+};
+
+function normalizeGolden(value, key = '') {
+  if (Array.isArray(value)) return value.map((entry) => normalizeGolden(entry));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([childKey, childValue]) => [
+        childKey,
+        normalizeGolden(childValue, childKey),
+      ]),
+    );
+  }
+  if (typeof value !== 'string') return value;
+  if (/token/i.test(key)) return '<TOKEN>';
+  if (key === 'order_id') return '<ORDER_ID>';
+  if (key === 'signature_key') return '<SIGNATURE>';
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)) {
+    return '<TIMESTAMP>';
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return '<DATE>';
+  return value.replace(/\b([a-z]+)_[0-9a-f]{16}\b/gi, '$1_<RANDOM_ID>');
+}
 
 function makeClient() {
-  const cookies = new Map();
+  let token = null;
   return {
-    cookies,
     async call(route, { method = 'GET', body, headers = {} } = {}) {
-      const cookieHeader = [...cookies.entries()]
-        .map(([key, value]) => `${key}=${value}`)
-        .join('; ');
       const response = await fetch(`${base}${route}`, {
         method,
         headers: {
           ...(body ? { 'Content-Type': 'application/json' } : {}),
-          ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...headers,
         },
         body: body ? JSON.stringify(body) : undefined,
       });
-      for (const cookie of response.headers.getSetCookie?.() || []) {
-        const [pair] = cookie.split(';');
-        const index = pair.indexOf('=');
-        cookies.set(pair.slice(0, index), pair.slice(index + 1));
-      }
       const json = await response.json().catch(() => null);
+      if (json?.token) token = json.token;
+      recorded.push({
+        method: method.toUpperCase(),
+        path: normalizeGolden(route),
+        status: response.status,
+        body: normalizeGolden(json),
+      });
       return { status: response.status, body: json, headers: response.headers };
     },
   };
@@ -81,6 +130,45 @@ function check(name, fn) {
       console.error(`  ✘ ${name}`);
       throw error;
     });
+}
+
+async function probeRouteInventory({ anonymous, borrower, admin }) {
+  const notes = await fs.readFile(path.join(root, 'rust', 'MIGRATION_NOTES.md'), 'utf8');
+  const routes = [...notes.matchAll(/^\| (GET|POST|PATCH|PUT|DELETE|OPTIONS|HEAD) \| `([^`]+)` \| ([^|]+) \|/gm)]
+    .filter(([, , route]) => route.startsWith('/api/'));
+  assert.equal(routes.length, 81, 'inventaris berisi 80 handler dan /api/health');
+
+  let probed = 0;
+  for (const [, method, template, role] of routes) {
+    const route = template
+      .replace(':requestId', 'req_bor_agus')
+      .replace(':itemId', 'itm_bor')
+      .replace(':orderId', 'missing-order')
+      .replace(/:id/g, (match, offset, fullPath) => {
+        const prefix = fullPath.slice(0, offset);
+        if (prefix.includes('/categories/')) return 'cat_peralatan';
+        if (prefix.includes('/blocks/')) return 'blk_a';
+        if (prefix.includes('/items/')) return 'itm_bor';
+        if (prefix.includes('/loans/')) return 'ln_hist_bor';
+        if (prefix.includes('/requests/')) return 'req_bor_agus';
+        if (prefix.includes('/contacts/')) return 'con_1';
+        if (prefix.includes('/notifications/')) return 'ntf_1';
+        if (prefix.includes('/users/')) return 'usr_admin';
+        if (prefix.includes('/reports/')) return 'rep_1';
+        return 'missing-id';
+      })
+      .replace(/\*$/, 'uploads/not-found.jpg');
+    const client = method === 'GET'
+      ? role.trim() === 'admin' ? admin : /login/.test(role) ? borrower : anonymous
+      : anonymous;
+    const result = await client.call(route, {
+      method,
+      ...(method === 'GET' || method === 'HEAD' ? {} : { body: {} }),
+    });
+    assert.ok(Number.isInteger(result.status), `${method} ${template} returned an HTTP response`);
+    probed += 1;
+  }
+  console.log(`Endpoint inventory probes: ${probed}/${routes.length} handlers reached.`);
 }
 
 const today = todayISO();
@@ -277,6 +365,8 @@ try {
         description: 'Gerinda tangan 4 inci untuk memotong besi ringan dan merapikan kayu.',
         condition: 'Baik',
         block_id: 'blk_a',
+        pickup_address: 'Titik temu umum Blok A, Perumahan Sukamaju',
+        maps_url: 'https://www.google.com/maps/search/?api=1&query=Blok+A+Sukamaju',
         max_days: 2,
         rules: 'Gunakan kacamata pelindung.',
         deposit: 25000,
@@ -302,7 +392,7 @@ try {
   await check('dashboard pemilik & peminjam terisi', async () => {
     const summary = await ratna.call('/api/dashboard/summary');
     assert.equal(summary.status, 200);
-    assert.equal(summary.body.stats.items_owned, 2);
+    assert.equal(summary.body.stats.items_owned, 3);
     assert.ok(summary.body.stats.incoming_pending >= 2);
     assert.equal(summary.body.monthly.length, 6);
     assert.ok(summary.body.categories.length > 0);
@@ -443,9 +533,75 @@ try {
     assert.ok(invalid.body.error.details?.field);
   });
 
+  if (goldenOutput && ownsServer) {
+    await check('pembayaran Midtrans + webhook bertanda tangan valid', async () => {
+      const sari = await login('sari@warga.id');
+      const created = await agus.call('/api/items/itm_pemotong/requests', {
+        method: 'POST',
+        body: { start_date: start, end_date: end, note: 'Menyewa mesin potong rumput.' },
+      });
+      assert.equal(created.status, 201, JSON.stringify(created.body));
+      const requestId = created.body.request.id;
+      const approved = await sari.call(`/api/requests/${requestId}/approve`, { method: 'POST' });
+      assert.equal(approved.status, 200, JSON.stringify(approved.body));
+
+      mockMidtransSnap = true;
+      const checkout = await agus.call(`/api/requests/${requestId}/payment`, { method: 'POST' });
+      mockMidtransSnap = false;
+      assert.equal(checkout.status, 201, JSON.stringify(checkout.body));
+      assert.equal(checkout.body.payment.amount, 15000);
+      assert.equal(checkout.body.payment.status, 'pending');
+
+      const payment = checkout.body.payment;
+      const grossAmount = '15000.00';
+      const signed = {
+        order_id: payment.order_id,
+        status_code: '200',
+        gross_amount: grossAmount,
+        transaction_status: 'settlement',
+      };
+      const signature = createHash('sha512')
+        .update(`${signed.order_id}${signed.status_code}${signed.gross_amount}golden-test-server-key`)
+        .digest('hex');
+      const invalidSignature = await anonymous.call('/api/midtrans/notification', {
+        method: 'POST',
+        body: { ...signed, signature_key: '0'.repeat(128) },
+      });
+      assert.equal(invalidSignature.status, 403);
+
+      const webhook = await anonymous.call('/api/midtrans/notification', {
+        method: 'POST',
+        body: { ...signed, signature_key: signature },
+      });
+      assert.equal(webhook.status, 200, JSON.stringify(webhook.body));
+      const refreshed = await agus.call(`/api/requests/${requestId}/payment`);
+      assert.equal(refreshed.body.payment.status, 'settlement');
+      const returned = await sari.call(`/api/loans/${approved.body.loan_id}/return`, {
+        method: 'POST',
+      });
+      assert.equal(returned.status, 200, JSON.stringify(returned.body));
+      assert.equal(returned.body.loan.status, 'returned');
+    });
+  }
+
   console.log(`\n${passed} pemeriksaan lulus.\n`);
+  if (goldenOutput) {
+    await probeRouteInventory({ anonymous, borrower: agus, admin });
+    const outputPath = path.isAbsolute(goldenOutput) ? goldenOutput : path.join(root, goldenOutput);
+    await fs.mkdir(path.dirname(outputPath), { recursive: true });
+    await fs.writeFile(
+      outputPath,
+      `${JSON.stringify({ schema: 1, scenario: 'node-api-acceptance-v1', entries: recorded }, null, 2)}\n`,
+      'utf8',
+    );
+    console.log(`Golden master tersimpan: ${path.relative(root, outputPath)} (${recorded.length} request).`);
+  }
 } finally {
-  server.closeAllConnections?.();
-  await new Promise((resolve) => server.close(resolve));
-  await closeDb();
+  globalThis.fetch = originalFetch;
+  if (ownsServer) {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+    await closeDb();
+    await fs.rm(testDbPath, { recursive: true, force: true });
+  }
 }

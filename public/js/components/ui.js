@@ -156,8 +156,8 @@ export function confirmDialog({
       disabled: Boolean(requireText),
       onclick: () => {
         if (requireText && input?.value.trim() !== requireText) return;
-        modal.close();
         resolve(true);
+        modal.close();
       },
     });
 

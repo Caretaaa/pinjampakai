@@ -194,6 +194,36 @@
   text-transform: uppercase;
   color: var(--pp-muted);
 }
+
+.pp-inbox-layout { display: grid; grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1.7fr); gap: var(--pp-space-4); align-items: stretch; }
+.pp-inbox-sidebar { overflow: hidden; }
+.pp-inbox-sidebar__head { padding: 15px 16px; border-bottom: 1px solid var(--pp-line); font-size: var(--pp-fs-sm); font-weight: var(--pp-fw-bold); }
+.pp-inbox-list { display: grid; align-content: start; max-height: 620px; overflow: auto; }
+.pp-inbox-thread { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 13px 15px; border-bottom: 1px solid var(--pp-line); color: var(--pp-fg); text-decoration: none; }
+.pp-inbox-thread:hover, .pp-inbox-thread.is-active { background: var(--pp-surface-soft); }
+.pp-inbox-thread__copy { display: grid; min-width: 0; gap: 3px; }
+.pp-inbox-thread__copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-inbox-unread { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--pp-accent); color: var(--pp-on-accent); font-size: 11px; font-weight: var(--pp-fw-bold); }
+.pp-inbox-chat { display: flex; min-height: 520px; flex-direction: column; overflow: hidden; }
+.pp-inbox-chat__head { display: flex; align-items: center; gap: 11px; padding: 14px 16px; border-bottom: 1px solid var(--pp-line); }
+.pp-inbox-scroll { flex: 1; min-height: 260px; max-height: 510px; overflow-y: auto; padding: 18px; background: var(--pp-surface-soft); }
+.pp-inbox-messages { display: flex; flex-direction: column; gap: 10px; }
+.pp-inbox-message { align-self: flex-start; max-width: min(78%, 520px); padding: 10px 13px; border: 1px solid var(--pp-line); border-radius: 14px 14px 14px 4px; background: var(--pp-surface); }
+.pp-inbox-message.is-mine { align-self: flex-end; border-color: color-mix(in srgb, var(--pp-accent) 35%, var(--pp-line)); border-radius: 14px 14px 4px 14px; background: color-mix(in srgb, var(--pp-accent) 10%, var(--pp-surface)); }
+.pp-inbox-message__body { overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--pp-fs-sm); }
+.pp-inbox-message__time { display: block; margin-top: 4px; color: var(--pp-muted-2); font-size: 10px; text-align: right; }
+.pp-inbox-empty-message { display: grid; min-height: 260px; place-content: center; padding: 24px; color: var(--pp-muted); font-size: var(--pp-fs-sm); text-align: center; }
+.pp-inbox-compose { display: flex; align-items: end; gap: 10px; padding: 14px; border-top: 1px solid var(--pp-line); }
+.pp-inbox-input { min-height: 48px; max-height: 120px; resize: vertical; }
+.pp-btn--whatsapp { border-color: #a7d8b4; background: #e9f7ed; color: #176b35; }
+.pp-btn--whatsapp:hover { background: #d9f0e0; }
+@media (max-width: 760px) {
+  .pp-inbox-layout { grid-template-columns: 1fr; }
+  .pp-inbox-list { max-height: 210px; }
+  .pp-inbox-chat { min-height: 460px; }
+  .pp-inbox-scroll { max-height: 55vh; }
+  .pp-inbox-message { max-width: 88%; }
+}
 .pp-preview__media { aspect-ratio: 4 / 3; background: var(--pp-sage-100); }
 .pp-preview__media img { width: 100%; height: 100%; object-fit: cover; }
 .pp-preview__body { padding: var(--pp-space-4); }
@@ -297,6 +327,7 @@
 .pp-request-row__meta { font-size: var(--pp-fs-2xs); color: var(--pp-muted); margin-top: 2px; }
 .pp-request-row__flow { margin-top: 6px; color: var(--pp-accent); font-size: var(--pp-fs-xs); font-weight: var(--pp-fw-semibold); }
 .pp-request-row__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.pp-pickup-location { display: grid; justify-items: start; gap: 7px; margin-top: 10px; padding: 12px; border: 1px solid var(--pp-line); border-radius: var(--pp-radius-md); background: var(--pp-surface-soft); }
 
 .pp-rental-flow { margin: 0 0 var(--pp-space-5); padding: clamp(16px, 2vw, 24px); border: 1px solid var(--pp-line); border-radius: var(--pp-radius-lg); background: var(--pp-surface); }
 .pp-rental-flow__heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
@@ -507,6 +538,8 @@
    ========================================================================== */
 .pp-structures { display: flex; flex-direction: column; gap: var(--pp-space-5); }
 .pp-ds-card { border: 1px solid var(--pp-line); border-radius: var(--pp-radius-lg); background: var(--pp-surface); overflow: hidden; box-shadow: var(--pp-shadow-xs); }
+.pp-ds-shortcuts { display: flex; flex-wrap: wrap; gap: 10px; }
+.pp-ds-card[id] { scroll-margin-top: 24px; }
 .pp-ds-card__head {
   display: flex;
   flex-wrap: wrap;

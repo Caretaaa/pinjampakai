@@ -72,8 +72,8 @@ queued → next → ready → approved
   `audit_logs(created_at DESC)`, `actions(created_at)`.
 - Cek `CHECK` untuk peran, status, kondisi, durasi 1–30 hari, deposit ≥ 0,
   bobot graph > 0.
-- `bcryptjs` untuk kata sandi; JWT ditandatangani dan dikirim lewat cookie
-  `httpOnly` `SameSite=Lax` (secure saat production).
+- `bcryptjs` untuk kata sandi; JWT ditandatangani dan dikirim sebagai bearer
+  token yang disimpan browser per tab.
 
 ## Transaksi
 

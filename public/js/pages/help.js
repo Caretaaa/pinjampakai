@@ -5,7 +5,7 @@ import { pageHead, alert } from '../components/ui.js';
 const FAQS = [
   {
     q: 'Bagaimana cara meminjam barang?',
-    a: 'Cari barang di marketplace, buka detailnya, lalu pilih tanggal mulai dan selesai. Pemilik akan mendapat notifikasi dan dapat menyetujui atau menolak. Setelah disetujui, pinjaman langsung aktif dan tercatat di riwayat.',
+    a: 'Cari barang di marketplace, buka detailnya, lalu pilih tanggal mulai dan selesai. Pemilik mendapat notifikasi dan dapat menyetujui atau menolak. Jika ada biaya sewa, selesaikan pembayaran Midtrans; setelah siap diambil, atur serah-terima lewat Inbox.',
   },
   {
     q: 'Apa yang terjadi kalau barang sedang dipinjam?',
@@ -17,7 +17,15 @@ const FAQS = [
   },
   {
     q: 'Bagaimana privasi nomor telepon dijaga?',
-    a: 'Email, nomor telepon, dan alamat tidak pernah ditampilkan di kartu barang maupun profil publik. Nomor baru dibagikan setelah pemilik menyetujui permintaan kontak. Setiap permintaan tercatat di audit log.',
+    a: 'Email dan nomor telepon tidak tampil di kartu barang atau profil publik. Chat Inbox tersedia untuk pesanan yang sudah siap. Tombol WhatsApp hanya muncul setelah pembayaran berhasil jika pemilik mengaktifkannya untuk barang tersebut.',
+  },
+  {
+    q: 'Bagaimana cara memakai Inbox dan WhatsApp?',
+    a: 'Buka Inbox dari menu setelah pesanan siap untuk mengirim pesan di PinjamPakai. Jika pemilik mengizinkan WhatsApp, tombolnya juga muncul di pesanan setelah pembayaran berhasil.',
+  },
+  {
+    q: 'Bagaimana cara membaca notifikasi?',
+    a: 'Angka di ikon lonceng menunjukkan notifikasi yang belum dibaca. Tekan notifikasi lalu pilih “Buka” untuk menuju permintaan atau pesanan terkait. Gunakan “Tandai semua dibaca” jika ingin membersihkan jumlahnya.',
   },
   {
     q: 'Bisakah saya membatalkan permintaan?',
@@ -52,7 +60,7 @@ const STEPS = [
   },
   {
     title: 'Ambil & kembalikan',
-    body: 'Setelah pemilik menyetujui, lakukan serah terima dan tandai pengembalian agar antrean bergerak.',
+    body: 'Bayar biaya sewa jika ada, lalu atur pengambilan di Inbox. Setelah barang kembali, tandai pengembalian agar antrean bergerak.',
   },
 ];
 

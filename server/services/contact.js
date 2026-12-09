@@ -44,7 +44,7 @@ export async function requestContact(actor, itemId, payload = {}) {
     type: 'contact',
     title: `Permintaan kontak: ${item.name}`,
     body: `${actor.name}: ${message}`,
-    link: '#/dashboard?panel=incoming',
+    link: '#/dashboard?panel=masuk',
   });
   await recordAudit({
     actorId: actor.id,
@@ -112,6 +112,20 @@ export async function respondContact(actor, contactId, status) {
     throw AppError.conflict('Permintaan kontak ini sudah dijawab.');
   }
   const owner = await one('SELECT name, phone FROM users WHERE id = $1', [actor.id]);
+  const checkoutRequest = status === 'accepted'
+    ? await one(
+        `SELECT r.id FROM borrow_requests r
+         JOIN items i ON i.id = r.item_id
+         WHERE r.item_id = $1 AND r.borrower_id = $2 AND r.owner_id = $3
+           AND r.status = 'approved' AND i.fee > 0
+           AND NOT EXISTS (
+             SELECT 1 FROM payment_transactions p
+             WHERE p.request_id = r.id AND p.status IN ('settlement','capture')
+           )
+         ORDER BY r.decided_at DESC NULLS LAST, r.requested_at DESC LIMIT 1`,
+        [contact.item_id, contact.from_user, actor.id],
+      )
+    : null;
   await query(
     `UPDATE contact_requests SET status = $1, decided_at = $2 WHERE id = $3`,
     [status, nowISO(), contactId],
@@ -122,9 +136,11 @@ export async function respondContact(actor, contactId, status) {
     title: status === 'accepted' ? 'Kontak pemilik disetujui' : 'Permintaan kontak ditolak',
     body:
       status === 'accepted'
-        ? `Kamu sekarang dapat menghubungi ${owner.name}: ${owner.phone || 'nomor belum diisi'}`
+        ? `Kamu sekarang dapat menghubungi ${owner.name}: ${owner.phone || 'nomor belum diisi'}.${checkoutRequest ? ' Buka notifikasi ini untuk lanjut ke pembayaran Midtrans.' : ''}`
         : 'Pemilik belum dapat membagikan kontaknya saat ini.',
-    link: '#/dashboard?panel=incoming',
+    link: checkoutRequest
+      ? `#/permintaan-saya?pay_request_id=${encodeURIComponent(checkoutRequest.id)}`
+      : '#/permintaan-saya',
   });
   await recordAudit({
     actorId: actor.id,

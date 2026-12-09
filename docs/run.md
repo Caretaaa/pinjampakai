@@ -83,6 +83,31 @@ Screenshot dihasilkan di `/tmp/pp-shots/`.
 
 ## Deployment
 
+### Backend Rust
+
+Jalankan server PostgreSQL melalui layanan Compose untuk pengembangan, atau
+atur `DATABASE_URL` ke PostgreSQL hosted. Rust tidak memiliki fallback PGlite;
+startup menjalankan migrasi SQLx dan seed demo hanya ketika tabel `users`
+kosong.
+
+```bash
+docker compose up -d postgres
+export DATABASE_URL='postgresql://pinjampakai:pinjampakai@localhost:5432/pinjampakai_test?sslmode=disable'
+cargo run --manifest-path rust/Cargo.toml
+```
+
+Hosted PostgreSQL wajib memakai koneksi TLS dengan verifikasi sertifikat dan
+hostname (`sslmode=verify-full`). Ambil backup sebelum migrasi dengan
+`pg_dump --format=custom --no-owner --file=pinjampakai.dump "$DATABASE_URL"`;
+pulihkan dengan `pg_restore --no-owner --no-privileges --dbname="$DATABASE_URL"
+pinjampakai.dump` sebelum menjalankan Rust. Data PGlite lama tidak disalin
+otomatis; PGlite perlu diekspor dahulu sebagai SQL menggunakan `pg_dump` WASM
+dari `@electric-sql/pglite-tools`, lalu diimpor ke PostgreSQL.
+
+`cargo run --manifest-path rust/Cargo.toml -- seed` mengisi database yang
+kosong. Tambahkan `--reset` hanya untuk menghapus seluruh data dan membuat
+ulang demo.
+
 Contoh dengan PostgreSQL hosted (Supabase/Neon):
 
 ```bash
@@ -94,14 +119,13 @@ npm start
 
 Rekomendasi produksi:
 
-- `NODE_ENV=production` agar cookie `secure` dan SSL DB aktif.
+- `NODE_ENV=production` agar SSL DB aktif.
 - `JWT_SECRET` random ≥ 32 karakter; jangan simpan di frontend.
 - Simpan foto di object storage S3-compatible (lihat
   [`installation.md`](installation.md) bagian Opsi C). Aplikasi sudah mendukung
   Neon/storage privat lewat proxy `/api/uploads/storage/<key>`. Jika memakai
   lokal, `public/uploads` harus berada di volume persisten.
-- Jalankan di balik reverse proxy (HTTPS). Cookie `SameSite=Lax` + pemeriksaan
-  Origin sudah aktif.
+- Jalankan di balik reverse proxy (HTTPS). Pemeriksaan Origin sudah aktif.
 - Jangan jalankan `npm run seed` pada database produksi yang sudah dipakai.
 - Pastikan satu instance server per PGlite directory. Untuk beberapa instance,
   pakai `DATABASE_URL` PostgreSQL bersama.

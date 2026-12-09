@@ -69,6 +69,10 @@ export const categories = [
   { id: 'cat_rumahtangga', name: 'Rumah Tangga', slug: 'rumah-tangga', parent_id: null, icon: 'home', sort_order: 4 },
   { id: 'cat_vacuum', name: 'Vacuum Cleaner', slug: 'vacuum-cleaner', parent_id: 'cat_rumahtangga', icon: 'vacuum', sort_order: 1 },
   { id: 'cat_kebersihan', name: 'Alat Kebersihan', slug: 'alat-kebersihan', parent_id: 'cat_rumahtangga', icon: 'broom', sort_order: 2 },
+  { id: 'cat_dapur', name: 'Peralatan Dapur', slug: 'peralatan-dapur', parent_id: 'cat_rumahtangga', icon: 'utensils', sort_order: 3 },
+  { id: 'cat_furnitur', name: 'Furnitur', slug: 'furnitur', parent_id: 'cat_rumahtangga', icon: 'chair', sort_order: 4 },
+  { id: 'cat_bayi', name: 'Perlengkapan Bayi', slug: 'perlengkapan-bayi', parent_id: 'cat_rumahtangga', icon: 'baby', sort_order: 5 },
+  { id: 'cat_buku', name: 'Buku & Mainan', slug: 'buku-mainan', parent_id: 'cat_rumahtangga', icon: 'book', sort_order: 6 },
 
   { id: 'cat_olahraga', name: 'Olahraga', slug: 'olahraga', parent_id: null, icon: 'ball', sort_order: 5 },
   { id: 'cat_sepeda', name: 'Sepeda', slug: 'sepeda', parent_id: 'cat_olahraga', icon: 'bike', sort_order: 1 },
@@ -208,6 +212,27 @@ export const items = [
     rules: 'Minimal dua orang saat memasang. Jangan dipakai saat angin kencang.',
     photos: [photo('photo-1478146896981-b80fe463b330')], verified: false, moderation: 'pending', borrowCount: 0, viewCount: 6, daysAgo: 1,
   },
+  {
+    id: 'itm_blender', owner: 'usr_ratna', category: 'cat_dapur', name: 'Blender Philips 2 Liter',
+    description: 'Blender rumah tangga kondisi baik, pisau tajam dan semua tombol berfungsi. Jarang dipakai sejak pindah rumah.',
+    condition: 'Baik', availability: 'available', maxDays: 3, deposit: 0, fee: 0,
+    rules: 'Cuci tabung setelah dipakai dan keringkan sebelum dikembalikan.',
+    photos: [photo('photo-1570222094114-d054a817e56b')], verified: true, borrowCount: 0, viewCount: 0, daysAgo: 2,
+  },
+  {
+    id: 'itm_stroller', owner: 'usr_citra', category: 'cat_bayi', name: 'Stroller Bayi Lipat',
+    description: 'Stroller lipat ringan, rem dan sabuk pengaman berfungsi. Sudah dibersihkan dan masih nyaman untuk jalan santai.',
+    condition: 'Baik', availability: 'available', maxDays: 3, deposit: 50000, fee: 0,
+    rules: 'Beban maksimal 15 kg. Kembalikan dalam keadaan bersih dan kering.',
+    photos: [photo('photo-1519689680058-324335c77eba')], verified: true, borrowCount: 0, viewCount: 0, daysAgo: 1,
+  },
+  {
+    id: 'itm_rak', owner: 'usr_dimas', category: 'cat_furnitur', name: 'Rak Buku Kayu 4 Susun',
+    description: 'Rak kayu bekas pakai yang masih kokoh dan rapi. Cocok untuk buku, tanaman kecil, atau penyimpanan di kamar.',
+    condition: 'Baik', availability: 'available', maxDays: 5, deposit: 0, fee: 0,
+    rules: 'Jangan diletakkan di tempat yang terkena hujan.',
+    photos: [photo('photo-1594620302200-9a762244a156')], verified: true, borrowCount: 0, viewCount: 0, daysAgo: 3,
+  },
 ];
 
 export const requests = [
@@ -263,14 +288,14 @@ export const queueEntries = [
 ];
 
 export const notifications = [
-  { id: 'ntf_1', user: 'usr_ratna', type: 'request', title: 'Permintaan baru: Bor Listrik Bosch', body: 'Agus Setiawan ingin meminjam bor untuk 4 hari.', link: '#/dashboard?panel=incoming', hoursAgo: 2 },
-  { id: 'ntf_2', user: 'usr_ratna', type: 'request', title: 'Permintaan baru: Vacuum Cleaner Sharp', body: 'Citra Maharani mengajukan peminjaman 3 hari.', link: '#/dashboard?panel=incoming', hoursAgo: 5 },
+  { id: 'ntf_1', user: 'usr_ratna', type: 'request', title: 'Permintaan baru: Bor Listrik Bosch', body: 'Agus Setiawan ingin meminjam bor untuk 4 hari.', link: '#/dashboard?panel=masuk', hoursAgo: 2 },
+  { id: 'ntf_2', user: 'usr_ratna', type: 'request', title: 'Permintaan baru: Vacuum Cleaner Sharp', body: 'Citra Maharani mengajukan peminjaman 3 hari.', link: '#/dashboard?panel=masuk', hoursAgo: 5 },
   { id: 'ntf_3', user: 'usr_citra', type: 'queue', title: 'Kamu giliran berikutnya', body: 'Antrean Proyektor Epson Full HD: posisi 1. Tunggu konfirmasi pemilik.', link: '#/antrean', hoursAgo: 7, isRead: true },
-  { id: 'ntf_4', user: 'usr_hendra', type: 'due', title: 'Tangga dikembalikan dalam 2 hari', body: 'Peminjaman oleh Agus Setiawan berakhir 2 hari lagi.', link: '#/dashboard?panel=owner', hoursAgo: 9 },
+  { id: 'ntf_4', user: 'usr_hendra', type: 'due', title: 'Tangga dikembalikan dalam 2 hari', body: 'Peminjaman oleh Agus Setiawan berakhir 2 hari lagi.', link: '#/dashboard?panel=pinjaman', hoursAgo: 9 },
   { id: 'ntf_5', user: 'usr_hana', type: 'late', title: 'Pengembalian kompor terlambat', body: 'Batas pengembalian sudah lewat 1 hari. Segera hubungi pemilik.', link: '#/riwayat', hoursAgo: 20 },
   { id: 'ntf_6', user: 'usr_admin', type: 'moderation', title: '1 barang menunggu verifikasi', body: 'Tenda Gazebo 3x3 Meter dari Dimas Prakoso perlu ditinjau.', link: '#/admin?panel=moderation', hoursAgo: 22 },
   { id: 'ntf_7', user: 'usr_dimas', type: 'moderation', title: 'Barang sedang ditinjau admin', body: 'Tenda Gazebo 3x3 akan tampil setelah diverifikasi admin RT.', link: '#/barang-saya', hoursAgo: 23, isRead: true },
-  { id: 'ntf_8', user: 'usr_fajar', type: 'request', title: 'Permintaan baru: Tenda Camping', body: 'Doni Ramadhan ingin meminjam tenda untuk camping.', link: '#/dashboard?panel=incoming', hoursAgo: 1 },
+  { id: 'ntf_8', user: 'usr_fajar', type: 'request', title: 'Permintaan baru: Tenda Camping', body: 'Doni Ramadhan ingin meminjam tenda untuk camping.', link: '#/dashboard?panel=masuk', hoursAgo: 1 },
 ];
 
 export const actions = [

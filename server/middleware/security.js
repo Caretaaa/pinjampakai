@@ -46,8 +46,8 @@ export function securityHeaders(_req, res, next) {
 }
 
 /**
- * Proteksi CSRF ringan: request mutasi dengan cookie harus berasal dari origin
- * yang sama. Request tanpa Origin (mis. curl) tetap boleh untuk pengujian API.
+ * Proteksi CSRF ringan: request mutasi dari browser harus berasal dari origin
+ * yang sama. Request tanpa Origin (mis. curl) tetap boleh untuk klien API.
  */
 export function sameOriginOnly(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();

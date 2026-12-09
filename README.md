@@ -90,6 +90,39 @@ Kata sandi untuk semua akun demo: **`demo1234`**
 
 Tombol demo di halaman masuk mengisi email & kata sandi otomatis.
 
+## Backend Rust (migrasi bertahap)
+
+Backend Node tetap memakai PGlite bila `DATABASE_URL` kosong. Binary Rust tidak
+memiliki mode PGlite dan memerlukan server PostgreSQL; data lama
+`.data/pglite` tidak disalin otomatis. Untuk PostgreSQL lokal:
+
+```bash
+docker compose up -d postgres
+DATABASE_URL='postgresql://pinjampakai:pinjampakai@localhost:5432/pinjampakai_test?sslmode=disable' \
+  cargo run --manifest-path rust/Cargo.toml
+```
+
+PowerShell:
+
+```powershell
+docker compose up -d postgres
+$env:DATABASE_URL = 'postgresql://pinjampakai:pinjampakai@localhost:5432/pinjampakai_test?sslmode=disable'
+cargo run --manifest-path rust/Cargo.toml
+```
+
+Saat start, Rust menjalankan migrasi SQLx dan mengisi akun demo hanya bila
+tabel `users` kosong. `cargo run --manifest-path rust/Cargo.toml -- seed`
+mengisi database kosong; `-- seed --reset` menghapus seluruh isi database lalu
+membuat ulang data demo. Jangan gunakan `--reset` pada database warga.
+
+Untuk memakai data PGlite lama, ekspor manual ke SQL dengan `pg_dump` WASM
+PGlite (`@electric-sql/pglite-tools`), lalu impor dump ke PostgreSQL sebelum
+menjalankan binary Rust. Untuk database PostgreSQL yang sudah ada, buat backup
+custom dengan `pg_dump --format=custom --no-owner --file=pinjampakai.dump
+"$DATABASE_URL"` dan pulihkan dengan `pg_restore --no-owner --no-privileges
+--dbname="$DATABASE_URL" pinjampakai.dump`. Migrasi Rust mempertahankan tabel
+dan baris yang sudah ada; ia tidak mengimpor `.data/pglite` dengan sendirinya.
+
 ## Perintah
 
 ```bash
@@ -147,8 +180,8 @@ test/, scripts/         unit test, API test, UI test, seed
 
 Frontend adalah ES-module vanilla tanpa framework. Router hash memuat halaman
 secara lazy; header/footer dirender sekali, hanya `<main>` yang diganti. Data
-pengguna ditulis dengan `textContent` (bukan `innerHTML`), cookie sesi bersifat
-`httpOnly` + `SameSite=Lax`, dan CSRF dijaga lewat pemeriksaan same-origin.
+pengguna ditulis dengan `textContent` (bukan `innerHTML`). Sesi memakai bearer
+token di `sessionStorage` per tab, dan CSRF dijaga lewat pemeriksaan same-origin.
 
 ## Lisensi
 

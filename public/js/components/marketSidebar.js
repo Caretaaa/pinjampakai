@@ -14,6 +14,7 @@ const NAV = [
   { href: '/antrean', label: 'Antrean', icon: 'clock', auth: true },
   { href: '/riwayat', label: 'Riwayat', icon: 'history', auth: true },
   { href: '/dashboard', label: 'Dashboard', icon: 'dashboard', auth: true },
+  { href: '/inbox', label: 'Inbox', icon: 'mail', auth: true },
   { href: '/bantuan', label: 'Bantuan', icon: 'help' },
 ];
 

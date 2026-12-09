@@ -1,8 +1,19 @@
-/**
- * Klien REST. Semua permintaan memakai cookie sesi httpOnly (same-origin),
- * tidak ada token yang disimpan di JavaScript.
- */
+/** Token disimpan di sessionStorage agar sesi tiap tab Chrome terpisah. */
 const BASE = '/api';
+const TOKEN_KEY = 'pp_session_token';
+let temporaryToken = null;
+
+function getAuthToken() {
+  try { return sessionStorage.getItem(TOKEN_KEY) || temporaryToken; } catch { return temporaryToken; }
+}
+
+function setAuthToken(token) {
+  temporaryToken = token || null;
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch { /* token sementara hanya bertahan sampai tab ditutup */ }
+}
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'error', details = null } = {}) {
@@ -31,6 +42,8 @@ async function request(path, { method = 'GET', body, form, signal } = {}) {
     headers: { Accept: 'application/json' },
     signal,
   };
+  const token = getAuthToken();
+  if (token) init.headers.Authorization = `Bearer ${token}`;
   if (form) {
     init.body = form;
   } else if (body !== undefined) {
@@ -83,9 +96,20 @@ export const api = {
 
 export const authApi = {
   me: () => api.get('/auth/me'),
-  login: (email, password) => api.post('/auth/login', { email, password }),
-  register: (payload) => api.post('/auth/register', payload),
-  logout: () => api.post('/auth/logout'),
+  login: async (email, password) => {
+    const data = await api.post('/auth/login', { email, password });
+    setAuthToken(data.token);
+    return data;
+  },
+  register: async (payload) => {
+    const data = await api.post('/auth/register', payload);
+    setAuthToken(data.token);
+    return data;
+  },
+  logout: async () => {
+    setAuthToken(null);
+    return api.post('/auth/logout');
+  },
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
   updateProfile: (payload) => api.patch('/auth/me', payload),
@@ -136,6 +160,9 @@ export const meApi = {
   markAllRead: () => api.post('/notifications/read-all'),
   contacts: () => api.get('/contacts'),
   respondContact: (id, status) => api.post(`/contacts/${id}/respond`, { status }),
+  inbox: () => api.get('/inbox'),
+  conversation: (requestId) => api.get(`/inbox/${encodeURIComponent(requestId)}`),
+  sendMessage: (requestId, body) => api.post(`/inbox/${encodeURIComponent(requestId)}`, { body }),
   report: (payload) => api.post('/reports', payload),
   undoState: () => api.get('/undo'),
   undo: () => api.post('/undo'),
