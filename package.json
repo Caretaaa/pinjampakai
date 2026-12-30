@@ -24,7 +24,8 @@
     "express": "^4.22.3",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "@vercel/blob": "^2.0.0"
   },
   "devDependencies": {
     "puppeteer-core": "^25.18.1"
