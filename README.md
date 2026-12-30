@@ -47,7 +47,7 @@ npm start
 
 Buka aplikasi di browser:
 
-http://localhost:3000
+https://pinjampakai-delta.vercel.app/
 
 ## Akun Demo
 
