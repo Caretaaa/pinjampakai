@@ -29,9 +29,10 @@ async function createPostgresDriver() {
   const pgModule = await import('pg');
   const Pool = pgModule.default?.Pool || pgModule.Pool;
   const pool = new Pool({
-    connectionString: config.databaseUrl,
-    // Neon mewajibkan TLS; pg-connection-string membaca sslmode dari URL.
-    ssl: config.isProduction ? { rejectUnauthorized: false } : undefined,
+    connectionString: config.databaseUrl.replace(/([?&])sslmode=[^&]+&?/, (match, prefix) => prefix === '?' ? '?' : '').replace(/[?&]$/, ''),
+    // Gunakan TLS dengan verifikasi sertifikat; sslmode di URL dibuang agar
+    // pg-connection-string tidak menimpa opsi SSL eksplisit ini.
+    ssl: config.isProduction ? { rejectUnauthorized: true } : undefined,
     // Beberapa jaringan hanya bisa menjangkau IPv4 pooler Neon.
     family: 4,
     max: Number(process.env.PG_POOL_MAX || 5),
